@@ -27,11 +27,11 @@ const LOOK: Prompt[] = [
 ];
 
 const DRIVES: Prompt[] = [
-  { key: 'want', label: 'Want', placeholder: 'What they chase, out loud' },
+  { key: 'want', label: 'Want', placeholder: 'What they chase after' },
   {
     key: 'need',
     label: 'Need',
-    placeholder: 'What they actually lack, even if they don’t know it',
+    placeholder: 'What they lack even if they don’t know it',
   },
   { key: 'fear', label: 'Fear', placeholder: 'What they would do almost anything to avoid' },
   { key: 'line', label: 'A line they won’t cross', placeholder: 'Whatever it costs' },
@@ -53,7 +53,7 @@ const BACKSTORY: Prompt[] = [
   {
     key: 'origin',
     label: 'Where I come from',
-    placeholder: 'The place, the people, and what home means to me now',
+    placeholder: 'The place, the people, and what home means to me',
   },
   {
     key: 'turningPoint',
@@ -68,7 +68,7 @@ const BACKSTORY: Prompt[] = [
   {
     key: 'unfinishedBusiness',
     label: 'Unfinished business',
-    placeholder: 'What is still waiting for me back there',
+    placeholder: 'What is still waiting to be resolved and what to do about it',
   },
   { key: 'backstory', label: 'Anything else', placeholder: '' },
 ];

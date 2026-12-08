@@ -12,11 +12,13 @@ import {
   calculatedSavingThrow,
   calculatedSkill,
   formatModifier,
-  hitDiceSummary,
+  averageHitPoints,
+  hitDiceByDie,
   passiveScore,
   proficiencyBonus,
   proficiencyBonusForLevel,
   totalLevel,
+  unmetPrerequisites,
 } from './character-sheet.rules';
 import {
   ALIGNMENTS,
@@ -99,7 +101,13 @@ export class CharacterCoreComponent {
   });
 
   readonly initiative = computed(() => formatModifier(calculatedInitiative(this.character())));
-  readonly hitDiceTotal = computed(() => hitDiceSummary(this.character().classes) || '—');
+  readonly hitDicePools = computed(() => hitDiceByDie(this.character().classes));
+  readonly averageHitPoints = computed(() => averageHitPoints(this.character()));
+  readonly prerequisites = computed(() => unmetPrerequisites(this.character()));
+
+  useAverageHitPoints(value: number): void {
+    this.sheet().combat.hitPointsMax().value.set(value);
+  }
 
   cycleProficiency(id: SkillId): void {
     this.sheet()
@@ -125,12 +133,13 @@ export class CharacterCoreComponent {
     this.sheet().classes[index].hitDie().value.set(sides);
   }
 
-  /** Picking an SRD class fills in its Hit Die, which the player can still change. */
+  /** Picking an SRD class fills in its Hit Die and caster type, which the player can still change. */
   onClassNameChange(index: number): void {
     const entry = this.sheet().classes[index];
     const srdClass = findSrdClass(entry.name().value());
     if (srdClass) {
       entry.hitDie().value.set(srdClass.hitDie);
+      entry.casterType().value.set(srdClass.casterType);
     }
   }
 }

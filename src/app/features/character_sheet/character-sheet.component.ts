@@ -19,6 +19,9 @@ type SheetTab = (typeof TABS)[number]['id'];
 
 type PaperSize = 'a4' | 'letter';
 
+/** Light for printing, dark for reading on a screen. */
+type PdfStyle = 'print' | 'screen';
+
 interface StatusMessage {
   text: string;
   error: boolean;
@@ -40,7 +43,8 @@ export class CharacterSheetComponent {
   readonly character = signal<Character>(loadDraft());
   readonly sheet = form(this.character);
 
-  readonly paper = signal<PaperSize>(defaultPaper());
+  readonly paper = signal<PaperSize>('a4');
+  readonly pdfStyle = signal<PdfStyle>('print');
   readonly busy = signal(false);
   readonly message = signal<StatusMessage | null>(null);
 
@@ -66,7 +70,7 @@ export class CharacterSheetComponent {
     this.message.set(null);
     try {
       const { createCharacterPdf, pdfFileName } = await import('./character-sheet.pdf');
-      const bytes = await createCharacterPdf(this.character(), this.paper());
+      const bytes = await createCharacterPdf(this.character(), this.paper(), this.pdfStyle());
       saveFile(bytes, pdfFileName(this.character()));
     } catch {
       this.message.set({ text: 'The PDF could not be created. Please try again.', error: true });
@@ -113,6 +117,10 @@ export class CharacterSheetComponent {
     this.paper.set((event.target as HTMLSelectElement).value === 'letter' ? 'letter' : 'a4');
   }
 
+  setPdfStyle(event: Event): void {
+    this.pdfStyle.set((event.target as HTMLSelectElement).value === 'screen' ? 'screen' : 'print');
+  }
+
   /** Arrow keys, Home and End move between tabs, as screen reader users expect from a tab list. */
   onTabKeydown(event: KeyboardEvent, index: number): void {
     const last = TABS.length - 1;
@@ -133,11 +141,6 @@ export class CharacterSheetComponent {
     this.activeTab.set(TABS[target].id);
     this.tabButtons()[target]?.nativeElement.focus();
   }
-}
-
-/** US Letter where it is the usual paper size, A4 everywhere else. */
-function defaultPaper(): PaperSize {
-  return /-(US|CA|MX|PH)$/i.test(navigator.language) ? 'letter' : 'a4';
 }
 
 function isBlank(character: Character): boolean {

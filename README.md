@@ -56,24 +56,24 @@ The rules live in [block-game.engine.ts](src/app/features/block_game/block-game.
 
 A fillable character sheet for the 2014 fifth-edition rules (SRD 5.1). It has five tabs:
 
-| Tab             | Content                                                                                                                   |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| Basics          | Identity, classes, ability score helper, abilities, saves, skills, combat                                                 |
-| Features & gear | Attacks, features with uses, magic items with charges and attunement, proficiencies, equipment and coins                  |
-| Spells          | Off for non-casters; spellcasting stats, slots, and spells typed in by the player                                         |
-| Social          | How to play the character, connections, party bonds, factions, backstory prompts, notes for the DM, goals, debts, changes |
-| Notes           | Free text                                                                                                                 |
+| Tab             | Content                                                                                                                                 |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Basics          | Identity, classes (multiclassing, with a prerequisite hint), ability score helper, abilities, saves, skills, combat                     |
+| Features & gear | Attacks, features with uses, magic items with charges and attunement, proficiencies, equipment and coins                                |
+| Spells          | Off for non-casters; DC and attack per spellcasting class, a slot calculator (multiclass and Pact Magic), spells typed in by the player |
+| Social          | How to play the character, connections, party bonds, factions, backstory prompts, notes for the DM, goals, debts, changes               |
+| Notes           | Free text                                                                                                                               |
 
-The sheet calculates modifiers, proficiency bonus, saving throws, skills (with expertise and Jack of All Trades), passive scores, initiative, Hit Dice, spell save DC and attack bonus, and carried weight against carrying capacity. Any calculated value can be typed over by hand; clearing the box brings the calculation back. The ability score helper builds the scores from point buy (27 points), the standard array or rolled numbers, plus species bonuses and increases, and writes each changed total into the sheet.
+The sheet calculates modifiers, proficiency bonus, saving throws, skills (with expertise and Jack of All Trades), passive scores, initiative, Hit Dice per die size, average maximum hit points, spell save DC and attack bonus per spellcasting class, spell slots (including multiclass caster levels and Warlock Pact Magic), and carried weight against carrying capacity. Any calculated value can be typed over by hand; clearing the box brings the calculation back. The ability score helper builds the scores from point buy (27 points), the standard array or rolled numbers, plus species bonuses and increases, and writes each changed total into the sheet.
 
 Nothing is sent anywhere. The sheet in progress is kept in the browser (`localStorage` key `character-sheet-draft`), so a reload doesn't lose it. To keep a character, players download it as a PDF and open that PDF here again later.
 
 - **Data:** the character's shape is `Character` in [core/models/character.ts](src/app/core/models/character.ts). It is also the JSON inside every downloaded PDF, so treat it as a file format: a new field needs a default in `newCharacter()`, and renaming or removing a field needs a `schemaVersion` bump and a migration. `normalizeCharacter()` in [character-draft.ts](src/app/features/character_sheet/character-draft.ts) turns stored or imported JSON back into a valid character and fills in missing fields.
 - **Rules:** the calculations are plain functions in [character-sheet.rules.ts](src/app/features/character_sheet/character-sheet.rules.ts), with tests.
 - **Form:** Angular's signal forms (`@angular/forms/signals`, still experimental in Angular 21). `form()` wraps the character signal and inputs bind with `[formField]`.
-- **PDF:** **Download PDF** builds the sheet (A4 or US Letter) with [pdf-lib](https://pdf-lib.js.org/) in [character-sheet.pdf.ts](src/app/features/character_sheet/character-sheet.pdf.ts). The layout is drawn by hand there; long lists flow onto more pages, empty sections are left out, and the SRD attribution is printed at the end. pdf-lib is only loaded when a PDF is made or opened, so it isn't part of the page's own bundle. The PDF uses the built-in Helvetica fonts, so characters outside Western European alphabets print as their base letter or a question mark.
+- **PDF:** **Download PDF** builds the sheet (A4 by default, or US Letter; light for printing by default, or dark for screens) with [pdf-lib](https://pdf-lib.js.org/) in [character-sheet.pdf.ts](src/app/features/character_sheet/character-sheet.pdf.ts). The layout is drawn by hand there; long lists flow onto more pages, empty sections are left out, and the SRD attribution is printed at the end. pdf-lib is only loaded when a PDF is made or opened, so it isn't part of the page's own bundle. The PDF uses the built-in Helvetica fonts, so characters outside Western European alphabets print as their base letter or a question mark.
 - **Open PDF:** the PDF carries the whole character as compressed JSON in a custom catalog entry (`CharacterSheetData`), which PDF readers don't show. **Open PDF** reads it back through `normalizeCharacter()`; PDFs from anywhere else are refused with a message. A PDF that another program re-saved (for example by printing it to PDF) may lose the entry.
-- **SRD content:** suggestions in the text fields (classes, species, backgrounds, alignments) and the species' ability bonuses come from [srd-options.ts](src/app/features/character_sheet/srd-options.ts). They may only contain content from the System Reference Document 5.1, which is licensed under CC-BY-4.0. The page and the PDF show the required attribution.
+- **SRD content:** suggestions in the text fields (classes, species, backgrounds, alignments), each class's Hit Die, caster type, spellcasting ability and multiclassing prerequisites, and the species' ability bonuses come from [srd-options.ts](src/app/features/character_sheet/srd-options.ts). They may only contain content from the System Reference Document 5.1, which is licensed under CC-BY-4.0. The page and the PDF show the required attribution.
 
 ## Project structure
 

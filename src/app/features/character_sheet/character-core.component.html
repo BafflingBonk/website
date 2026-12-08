@@ -73,6 +73,16 @@
     <button type="button" class="button button--secondary button--small" (click)="addClass()">
       Add class
     </button>
+    @if (prerequisites().length > 0) {
+      <div class="prerequisites" role="note">
+        <p>Multiclassing needs a score of 13 in each class's main ability:</p>
+        <ul>
+          @for (missing of prerequisites(); track missing.className) {
+            <li>{{ missing.className }}: {{ missing.requirement }}</li>
+          }
+        </ul>
+      </div>
+    }
   </section>
 
   <app-ability-helper [sheet]="sheet()" />
@@ -231,17 +241,31 @@
           />
         </label>
       </div>
+      @if (averageHitPoints(); as average) {
+        <button
+          type="button"
+          class="text-button"
+          title="Full Hit Die at level 1 of the first class, then the average per level, plus Constitution. Bonuses such as the Tough feat are not included."
+          (click)="useAverageHitPoints(average)"
+        >
+          Use average maximum: {{ average }}
+        </button>
+      }
 
       <h3 class="sheet-subheading">Hit Dice</h3>
       <div class="stat-row">
-        <div class="stat">
-          <span>Total</span>
-          <output class="stat__value">{{ hitDiceTotal() }}</output>
-        </div>
-        <label class="stat">
-          <span>Spent</span>
-          <input class="sheet-input" type="number" [formField]="sheet().combat.hitDiceSpent" />
-        </label>
+        @for (dice of hitDicePools(); track dice.die) {
+          <label class="stat">
+            <span>{{ dice.count }}{{ dice.die }} · spent</span>
+            <input
+              class="sheet-input"
+              type="number"
+              [formField]="sheet().combat.hitDiceSpent[dice.die]"
+            />
+          </label>
+        } @empty {
+          <p class="hint">Hit Dice come with class levels.</p>
+        }
       </div>
 
       <h3 class="sheet-subheading">Death saves</h3>

@@ -153,3 +153,16 @@
     font-size: 0.75rem;
   }
 }
+
+.prerequisites {
+  margin-top: v.$space-4;
+  padding: v.$space-3 v.$space-4;
+  border-left: 3px solid var(--accent);
+  color: var(--muted);
+  font-size: v.$font-size-sm;
+
+  ul {
+    margin: v.$space-1 0 0;
+    padding-left: v.$space-5;
+  }
+}

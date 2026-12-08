@@ -224,6 +224,34 @@ describe('CharacterSheetComponent', () => {
     expect(element.querySelector<HTMLInputElement>('.identity__name input')!.value).toBe('Wren');
   });
 
+  it('helps with multiclassing on the Basics tab', async () => {
+    const classInput = (index: number) =>
+      element.querySelectorAll<HTMLInputElement>('.class-row')[index].querySelector('input')!;
+    const level = (index: number) =>
+      element.querySelectorAll<HTMLElement>('.class-row')[index].querySelectorAll('input')[2];
+    type(classInput(0), 'Fighter');
+    classInput(0).dispatchEvent(new Event('change'));
+    await clickButton('Add class');
+    type(classInput(1), 'Wizard');
+    classInput(1).dispatchEvent(new Event('change'));
+    type(level(1), '2');
+    await fixture.whenStable();
+
+    expect(element.querySelector('.prerequisites')!.textContent).toContain(
+      'Wizard: Intelligence 13',
+    );
+    const spent = [...element.querySelectorAll('.combat .stat span')].map((span) =>
+      span.textContent?.trim(),
+    );
+    expect(spent).toContain('1d10 · spent');
+    expect(spent).toContain('2d6 · spent');
+
+    await clickButton('Use average maximum: 18');
+    expect(
+      element.querySelector<HTMLInputElement>('.combat .stat-row:nth-of-type(2) input')!.value,
+    ).toBe('18');
+  });
+
   it('fills in the Hit Die of an SRD class and adds a second class', async () => {
     const className = element.querySelector<HTMLInputElement>('.class-row input')!;
     type(className, 'Barbarian');

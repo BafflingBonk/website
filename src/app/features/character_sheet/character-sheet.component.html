@@ -17,6 +17,10 @@
       <option value="a4" [selected]="paper() === 'a4'">A4</option>
       <option value="letter" [selected]="paper() === 'letter'">US Letter</option>
     </select>
+    <select class="sheet-input paper" aria-label="PDF style" (change)="setPdfStyle($event)">
+      <option value="print" [selected]="pdfStyle() === 'print'">Light</option>
+      <option value="screen" [selected]="pdfStyle() === 'screen'">Dark</option>
+    </select>
     <label class="button button--secondary file-button" [class.file-button--busy]="busy()">
       Open PDF
       <input

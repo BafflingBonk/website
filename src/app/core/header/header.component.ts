@@ -10,6 +10,7 @@ export const NAV_LINKS = [
   { label: 'Projects', path: '/projects' },
   { label: 'Art', path: '/art' },
   { label: 'Block Game', path: '/block-game' },
+  { label: 'TTRPG Sheet', path: '/character-sheet' },
   { label: 'About', path: '/about' },
 ];
 

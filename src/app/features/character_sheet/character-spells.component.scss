@@ -68,3 +68,46 @@
   gap: v.$space-2 v.$space-5;
   margin-top: v.$space-2;
 }
+
+.sources {
+  margin-top: v.$space-4;
+}
+
+.source-row {
+  grid-template-columns: 2fr 1.5fr 5.5rem 5.5rem 2.25rem;
+
+  @include m.respond(sm) {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: v.$space-3;
+}
+
+.caster-types {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr));
+  gap: v.$space-3;
+  align-items: end;
+  margin-bottom: v.$space-2;
+}
+
+.pact {
+  max-width: 420px;
+  margin-top: v.$space-4;
+}
+
+.spell-row--sources {
+  grid-template-columns: 1fr 8rem 6.5rem 2.25rem;
+
+  @include m.respond(sm) {
+    grid-template-columns: 1fr 1fr 2.25rem;
+
+    .sheet-field:first-child {
+      grid-column: 1 / -1;
+    }
+  }
+}

@@ -220,3 +220,20 @@
   border-radius: v.$radius-md;
   background: var(--surface-raised);
 }
+
+// A small action that reads like a link, for suggestions next to a field.
+.text-button {
+  margin-top: v.$space-2;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--link);
+  font: inherit;
+  font-size: v.$font-size-sm;
+  text-decoration: underline;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--link-hover);
+  }
+}

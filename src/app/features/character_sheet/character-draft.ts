@@ -15,8 +15,10 @@ import {
   Secret,
   Social,
   Spell,
+  SpellcastingSource,
 } from '../../core/models/character';
 import { ABILITIES, SKILLS } from './character-sheet.rules';
+import { HIT_DICE } from './srd-options';
 
 export const CHARACTER_SCHEMA_VERSION = 1;
 
@@ -25,7 +27,7 @@ const DRAFT_KEY = 'character-sheet-draft';
 const SKILL_PROFICIENCIES: readonly string[] = ['none', 'proficient', 'expertise'];
 
 export function newCharacterClass(): CharacterClass {
-  return { name: '', subclass: '', level: 1, hitDie: 8 };
+  return { name: '', subclass: '', level: 1, hitDie: 8, casterType: 'none' };
 }
 
 export function newAttack(): Attack {
@@ -51,7 +53,7 @@ export function newMagicItem(): MagicItem {
   };
 }
 
-export function newSpell(spellLevel = 0): Spell {
+export function newSpell(spellLevel = 0, sourceId = ''): Spell {
   return {
     name: '',
     spellLevel,
@@ -63,7 +65,12 @@ export function newSpell(spellLevel = 0): Spell {
     components: '',
     duration: '',
     notes: '',
+    sourceId,
   };
+}
+
+export function newSpellcastingSource(name = '', ability: Ability | '' = ''): SpellcastingSource {
+  return { id: newId(), name, ability, saveDcOverride: null, attackBonusOverride: null };
 }
 
 /** Short random id for list entries that other entries point to. */
@@ -175,7 +182,7 @@ export function newCharacter(): Character {
       hitPointsMax: null,
       hitPointsCurrent: null,
       hitPointsTemporary: null,
-      hitDiceSpent: null,
+      hitDiceSpent: { d6: null, d8: null, d10: null, d12: null },
       deathSaveSuccesses: [false, false, false],
       deathSaveFailures: [false, false, false],
     },
@@ -187,11 +194,9 @@ export function newCharacter(): Character {
     coins: { cp: null, sp: null, ep: null, gp: null, pp: null },
     spellcasting: {
       enabled: false,
-      className: '',
-      ability: '',
-      saveDcOverride: null,
-      attackBonusOverride: null,
+      sources: [],
       slots: Array.from({ length: 9 }, () => ({ max: null, used: null })),
+      pactSlots: { count: null, slotLevel: null, used: null },
       spells: [],
     },
     social: newSocial(),
@@ -214,6 +219,7 @@ const LIST_ITEMS: Record<string, () => unknown> = {
   equipment: newItem,
   magicItems: newMagicItem,
   spells: () => newSpell(),
+  sources: () => newSpellcastingSource(),
   connections: newConnection,
   partyBonds: newPartyBond,
   factions: newFaction,
@@ -231,6 +237,7 @@ const REQUIRED_NUMBERS: ReadonlySet<string> = new Set(['schemaVersion', 'hitDie'
 const ALLOWED_STRINGS: Record<string, readonly string[]> = {
   proficiency: SKILL_PROFICIENCIES,
   method: ['pointBuy', 'standardArray', 'manual'],
+  casterType: ['none', 'full', 'half', 'third', 'pact'],
   attitude: ['hostile', 'wary', 'neutral', 'friendly', 'devoted'],
   status: ['alive', 'missing', 'dead', 'unknown'],
   direction: ['iOwe', 'theyOwe'],
@@ -245,18 +252,33 @@ const ALLOWED_STRINGS: Record<string, readonly string[]> = {
 export function normalizeCharacter(raw: unknown): Character {
   const character = merge(newCharacter(), raw, '');
   character.schemaVersion = CHARACTER_SCHEMA_VERSION;
-  for (const spell of character.spellcasting.spells) {
-    spell.spellLevel = Math.min(9, Math.max(0, Math.round(spell.spellLevel)));
+  for (const entry of character.classes) {
+    if (!HIT_DICE.includes(entry.hitDie)) {
+      entry.hitDie = 8;
+    }
   }
-  // Secrets point at these ids, so they must be present and unique.
+  // Spells and secrets point at these ids, so they must be present and unique.
+  const { spellcasting, social } = character;
+  uniqueIds(spellcasting.sources);
+  uniqueIds([...social.partyBonds, ...social.connections]);
+  const sourceIds = new Set(spellcasting.sources.map((source) => source.id));
+  for (const spell of spellcasting.spells) {
+    spell.spellLevel = Math.min(9, Math.max(0, Math.round(spell.spellLevel)));
+    if (!sourceIds.has(spell.sourceId)) {
+      spell.sourceId = '';
+    }
+  }
+  return character;
+}
+
+function uniqueIds(entries: { id: string }[]): void {
   const seen = new Set<string>();
-  for (const entry of [...character.social.partyBonds, ...character.social.connections]) {
+  for (const entry of entries) {
     if (!entry.id || seen.has(entry.id)) {
       entry.id = newId();
     }
     seen.add(entry.id);
   }
-  return character;
 }
 
 function merge<T>(template: T, raw: unknown, key: string): T {

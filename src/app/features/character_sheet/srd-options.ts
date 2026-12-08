@@ -1,4 +1,4 @@
-import { Ability } from '../../core/models/character';
+import { Ability, CasterType } from '../../core/models/character';
 
 // Suggestions for the sheet's text fields and the species' ability bonuses, limited to the System Reference Document 5.1
 // (CC-BY-4.0). Anything outside the SRD, such as other subclasses or setting names, must not be
@@ -8,33 +8,44 @@ export interface SrdClass {
   name: string;
   hitDie: number;
   subclass: string;
+  casterType: CasterType;
+  spellcastingAbility: Ability | '';
+  /**
+   * Minimum scores of 13 for multiclassing into or out of the class: any one of the groups,
+   * with every ability in that group.
+   */
+  prerequisites: Ability[][];
 }
 
 export const SRD_CLASSES: readonly SrdClass[] = [
-  { name: 'Barbarian', hitDie: 12, subclass: 'Path of the Berserker' },
-  { name: 'Bard', hitDie: 8, subclass: 'College of Lore' },
-  { name: 'Cleric', hitDie: 8, subclass: 'Life Domain' },
-  { name: 'Druid', hitDie: 8, subclass: 'Circle of the Land' },
-  { name: 'Fighter', hitDie: 10, subclass: 'Champion' },
-  { name: 'Monk', hitDie: 8, subclass: 'Way of the Open Hand' },
-  { name: 'Paladin', hitDie: 10, subclass: 'Oath of Devotion' },
-  { name: 'Ranger', hitDie: 10, subclass: 'Hunter' },
-  { name: 'Rogue', hitDie: 8, subclass: 'Thief' },
-  { name: 'Sorcerer', hitDie: 6, subclass: 'Draconic Bloodline' },
-  { name: 'Warlock', hitDie: 8, subclass: 'The Fiend' },
-  { name: 'Wizard', hitDie: 6, subclass: 'School of Evocation' },
+  srdClass('Barbarian', 12, 'Path of the Berserker', 'none', '', [['str']]),
+  srdClass('Bard', 8, 'College of Lore', 'full', 'cha', [['cha']]),
+  srdClass('Cleric', 8, 'Life Domain', 'full', 'wis', [['wis']]),
+  srdClass('Druid', 8, 'Circle of the Land', 'full', 'wis', [['wis']]),
+  srdClass('Fighter', 10, 'Champion', 'none', '', [['str'], ['dex']]),
+  srdClass('Monk', 8, 'Way of the Open Hand', 'none', '', [['dex', 'wis']]),
+  srdClass('Paladin', 10, 'Oath of Devotion', 'half', 'cha', [['str', 'cha']]),
+  srdClass('Ranger', 10, 'Hunter', 'half', 'wis', [['dex', 'wis']]),
+  srdClass('Rogue', 8, 'Thief', 'none', '', [['dex']]),
+  srdClass('Sorcerer', 6, 'Draconic Bloodline', 'full', 'cha', [['cha']]),
+  srdClass('Warlock', 8, 'The Fiend', 'pact', 'cha', [['cha']]),
+  srdClass('Wizard', 6, 'School of Evocation', 'full', 'int', [['int']]),
 ];
 
-export const SRD_SPELLCASTING_CLASSES: readonly string[] = [
-  'Bard',
-  'Cleric',
-  'Druid',
-  'Paladin',
-  'Ranger',
-  'Sorcerer',
-  'Warlock',
-  'Wizard',
-];
+function srdClass(
+  name: string,
+  hitDie: number,
+  subclass: string,
+  casterType: CasterType,
+  spellcastingAbility: Ability | '',
+  prerequisites: Ability[][],
+): SrdClass {
+  return { name, hitDie, subclass, casterType, spellcastingAbility, prerequisites };
+}
+
+export const SRD_SPELLCASTING_CLASSES: readonly string[] = SRD_CLASSES.filter(
+  (srdClass) => srdClass.casterType !== 'none',
+).map((srdClass) => srdClass.name);
 
 export const SRD_SPECIES: readonly string[] = [
   'Dragonborn',
@@ -91,6 +102,14 @@ export const ALIGNMENTS: readonly string[] = [
 ];
 
 export const HIT_DICE: readonly number[] = [6, 8, 10, 12];
+
+export const CASTER_TYPES: readonly { id: CasterType; label: string }[] = [
+  { id: 'none', label: 'No spell slots' },
+  { id: 'full', label: 'Full caster' },
+  { id: 'half', label: 'Half caster' },
+  { id: 'third', label: 'One-third caster' },
+  { id: 'pact', label: 'Pact Magic' },
+];
 
 /** The SRD class whose name matches what the player typed, ignoring case and spaces. */
 export function findSrdClass(name: string): SrdClass | undefined {

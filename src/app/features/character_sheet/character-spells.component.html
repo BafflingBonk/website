@@ -3,50 +3,107 @@
 <section class="card" aria-labelledby="spellcasting-heading">
   <h2 id="spellcasting-heading" class="sheet-heading">Spellcasting</h2>
   <label class="check">
-    <input type="checkbox" [formField]="casting.enabled" />
+    <input type="checkbox" [formField]="casting.enabled" (change)="onEnabledChange($event)" />
     This character casts spells
   </label>
 
   @if (casting.enabled().value()) {
-    <div class="stat-row casting-stats">
-      <label class="sheet-field">
-        <span>Class</span>
-        <input [formField]="casting.className" list="cs-classes-spells" autocomplete="off" />
-      </label>
-      <label class="sheet-field">
-        <span>Ability</span>
-        <select [formField]="casting.ability">
-          <option value="">Choose…</option>
-          @for (ability of abilities; track ability.id) {
-            <option [value]="ability.id">{{ ability.label }}</option>
-          }
-        </select>
-      </label>
-      <label class="stat">
-        <span>Save DC</span>
-        <input
-          class="sheet-input"
-          type="number"
-          title="8 + proficiency + ability modifier. Type a number to set it by hand."
-          [placeholder]="saveDc()"
-          [class.is-override]="casting.saveDcOverride().value() !== null"
-          [formField]="casting.saveDcOverride"
-        />
-      </label>
-      <label class="stat">
-        <span>Attack bonus</span>
-        <input
-          class="sheet-input"
-          type="number"
-          title="Proficiency + ability modifier. Type a number to set it by hand."
-          [placeholder]="attackBonus()"
-          [class.is-override]="casting.attackBonusOverride().value() !== null"
-          [formField]="casting.attackBonusOverride"
-        />
-      </label>
+    <div class="sources">
+      @for (source of casting.sources; track $index; let i = $index) {
+        @let values = sourceValues()[i];
+        <div class="entry-row source-row">
+          <label class="sheet-field">
+            <span>Casts as</span>
+            <input
+              [formField]="source.name"
+              list="cs-classes-spells"
+              autocomplete="off"
+              placeholder="Class, species, feat, …"
+              (change)="onSourceNameChange(i)"
+            />
+          </label>
+          <label class="sheet-field">
+            <span>Ability</span>
+            <select [formField]="source.ability">
+              <option value="">Choose…</option>
+              @for (ability of abilities; track ability.id) {
+                <option [value]="ability.id">{{ ability.label }}</option>
+              }
+            </select>
+          </label>
+          <label class="stat">
+            <span>Save DC</span>
+            <input
+              class="sheet-input"
+              type="number"
+              title="8 + proficiency + ability modifier. Type a number to set it by hand."
+              [placeholder]="values.saveDc"
+              [class.is-override]="values.saveOverridden"
+              [formField]="source.saveDcOverride"
+            />
+          </label>
+          <label class="stat">
+            <span>Attack</span>
+            <input
+              class="sheet-input"
+              type="number"
+              title="Proficiency + ability modifier. Type a number to set it by hand."
+              [placeholder]="values.attack"
+              [class.is-override]="values.attackOverridden"
+              [formField]="source.attackBonusOverride"
+            />
+          </label>
+          <button
+            type="button"
+            class="icon-button"
+            [attr.aria-label]="'Remove spellcasting ' + (source.name().value() || i + 1)"
+            (click)="removeSource(i)"
+          >
+            ✕
+          </button>
+        </div>
+      }
+    </div>
+    <div class="actions">
+      <button type="button" class="button button--secondary button--small" (click)="addSource()">
+        Add spellcasting
+      </button>
+      @if (missingCasterClasses().length > 0) {
+        <button
+          type="button"
+          class="button button--secondary button--small"
+          (click)="addSourcesFromClasses()"
+        >
+          Add {{ missingCasterClasses().join(', ') }} from your classes
+        </button>
+      }
     </div>
 
     <h3 class="sheet-subheading">Spell slots</h3>
+    <div class="caster-types">
+      @for (entry of sheet().classes; track $index; let i = $index) {
+        <label class="sheet-field">
+          <span>{{ entry.name().value() || 'Class ' + (i + 1) }} {{ entry.level().value() }}</span>
+          <select [formField]="entry.casterType">
+            @for (type of casterTypes; track type.id) {
+              <option [value]="type.id">{{ type.label }}</option>
+            }
+          </select>
+        </label>
+      }
+      <button
+        type="button"
+        class="button button--secondary button--small"
+        (click)="calculateSlots()"
+      >
+        Calculate slots
+      </button>
+    </div>
+    <p class="hint">
+      Caster level {{ casterLevel() }}. Calculating fills in the slots for these classes, including
+      multiclass slots; used slots stay as they are.
+    </p>
+
     <div class="slots">
       @for (level of slotLevels; track level) {
         <div class="slot">
@@ -69,6 +126,24 @@
       }
     </div>
     <p class="hint">Per level: slots on top, used below. A level shows up once it has slots.</p>
+
+    @if (showPactSlots()) {
+      <div class="stat-row pact">
+        <label class="stat">
+          <span>Pact slots</span>
+          <input class="sheet-input" type="number" [formField]="casting.pactSlots.count" />
+        </label>
+        <label class="stat">
+          <span>Slot level</span>
+          <input class="sheet-input" type="number" [formField]="casting.pactSlots.slotLevel" />
+        </label>
+        <label class="stat">
+          <span>Used</span>
+          <input class="sheet-input" type="number" [formField]="casting.pactSlots.used" />
+        </label>
+      </div>
+      <p class="hint">Pact Magic slots come back on a short rest and don't mix with the others.</p>
+    }
   } @else {
     <p class="hint">Tick the box if the character has spells; otherwise this page stays empty.</p>
   }
@@ -81,11 +156,24 @@
       @for (index of group.spellIndexes; track index) {
         @let spell = casting.spells[index];
         <div class="entry-card">
-          <div class="spell-row">
+          <div class="spell-row" [class.spell-row--sources]="casting.sources.length > 1">
             <label class="sheet-field">
               <span>Spell</span>
               <input [formField]="spell.name" autocomplete="off" />
             </label>
+            @if (casting.sources.length > 1) {
+              <label class="sheet-field">
+                <span>Class</span>
+                <select (change)="setSpellSource(index, $event)">
+                  <option value="" [selected]="spell.sourceId().value() === ''">—</option>
+                  @for (source of sourceOptions(); track source.id) {
+                    <option [value]="source.id" [selected]="source.id === spell.sourceId().value()">
+                      {{ source.name }}
+                    </option>
+                  }
+                </select>
+              </label>
+            }
             <label class="sheet-field">
               <span>Level</span>
               <select (change)="setSpellLevel(index, $event)">

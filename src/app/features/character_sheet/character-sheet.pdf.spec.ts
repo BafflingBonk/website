@@ -9,6 +9,7 @@ import {
   newMagicItem,
   newPartyBond,
   newSpell,
+  newSpellcastingSource,
 } from './character-draft';
 import { createCharacterPdf, pdfFileName, readCharacterFromPdf } from './character-sheet.pdf';
 
@@ -19,8 +20,8 @@ function fullCharacter(): Character {
   character.playerName = 'Sam';
   character.species = 'Lightfoot Halfling';
   character.classes = [
-    { name: 'Rogue', subclass: 'Thief', level: 3, hitDie: 8 },
-    { name: 'Fighter', subclass: '', level: 2, hitDie: 10 },
+    { name: 'Rogue', subclass: 'Thief', level: 3, hitDie: 8, casterType: 'none' },
+    { name: 'Fighter', subclass: '', level: 2, hitDie: 10, casterType: 'none' },
   ];
   character.skills.stealth.proficiency = 'expertise';
   character.savingThrows.dex.proficient = true;
@@ -40,7 +41,12 @@ function fullCharacter(): Character {
   character.coins.gp = 12;
   character.magicItems = [{ ...newMagicItem(), name: 'Wand', chargesMax: 7, chargesUsed: 2 }];
   character.spellcasting.enabled = true;
-  character.spellcasting.ability = 'int';
+  character.spellcasting.sources = [
+    newSpellcastingSource('Wizard', 'int'),
+    newSpellcastingSource('Warlock', 'cha'),
+  ];
+  character.spellcasting.pactSlots = { count: 2, slotLevel: 1, used: 1 };
+  character.combat.hitDiceSpent.d10 = 1;
   character.spellcasting.slots[0] = { max: 2, used: 1 };
   character.spellcasting.spells = [
     { ...newSpell(0), name: 'Mage Hand' },
@@ -65,6 +71,17 @@ describe('character sheet PDF', () => {
 
     expect(new TextDecoder().decode(bytes.slice(0, 5))).toBe('%PDF-');
     expect(await readCharacterFromPdf(bytes)).toEqual(character);
+  });
+
+  it('makes a dark version for screens with the same pages and data', async () => {
+    const character = fullCharacter();
+
+    const print = await PDFDocument.load(await createCharacterPdf(character, 'a4', 'print'));
+    const screenBytes = await createCharacterPdf(character, 'a4', 'screen');
+    const screen = await PDFDocument.load(screenBytes);
+
+    expect(screen.getPageCount()).toBe(print.getPageCount());
+    expect(await readCharacterFromPdf(screenBytes)).toEqual(character);
   });
 
   it('uses the chosen paper size', async () => {

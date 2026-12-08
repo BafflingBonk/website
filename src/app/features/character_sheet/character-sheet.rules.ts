@@ -3,9 +3,12 @@ import {
   AbilityHelper,
   Character,
   CharacterClass,
+  HitDie,
   Item,
   SkillId,
+  SpellcastingSource,
 } from '../../core/models/character';
+import { findSrdClass } from './srd-options';
 
 // The 2014 fifth-edition rules the sheet calculates. Plain functions without Angular, so they
 // can be tested directly and reused by the PDF export.
@@ -122,8 +125,10 @@ export function initiative(character: Character): number {
   return character.combat.initiativeOverride ?? calculatedInitiative(character);
 }
 
-/** The Hit Dice of all classes, largest die first, e.g. "2d10 + 3d8". */
-export function hitDiceSummary(classes: readonly CharacterClass[]): string {
+/** How many Hit Dice of each size the classes give, largest die first. */
+export function hitDiceByDie(
+  classes: readonly CharacterClass[],
+): { die: HitDie; sides: number; count: number }[] {
   const counts = new Map<number, number>();
   for (const entry of classes) {
     const level = Math.max(0, entry.level ?? 0);
@@ -133,8 +138,67 @@ export function hitDiceSummary(classes: readonly CharacterClass[]): string {
   }
   return [...counts.entries()]
     .sort(([a], [b]) => b - a)
-    .map(([die, count]) => `${count}d${die}`)
+    .map(([sides, count]) => ({ die: `d${sides}` as HitDie, sides, count }));
+}
+
+/** The Hit Dice of all classes, largest die first, e.g. "2d10 + 3d8". */
+export function hitDiceSummary(classes: readonly CharacterClass[]): string {
+  return hitDiceByDie(classes)
+    .map(({ die, count }) => `${count}${die}`)
     .join(' + ');
+}
+
+/**
+ * Maximum hit points with the fixed average per level: the first class's first level gets
+ * the whole die, every other level half the die plus one, each plus the Constitution
+ * modifier (at least 1 per level). `null` without any class levels.
+ */
+export function averageHitPoints(character: Character): number | null {
+  const constitution = abilityModifier(character.abilityScores.con);
+  let total = 0;
+  let first = true;
+  for (const entry of character.classes) {
+    for (let level = 0; level < Math.max(0, entry.level ?? 0); level++) {
+      const roll = first ? entry.hitDie : entry.hitDie / 2 + 1;
+      total += Math.max(1, roll + constitution);
+      first = false;
+    }
+  }
+  return first ? null : total;
+}
+
+const MULTICLASS_MINIMUM = 13;
+
+/**
+ * Classes whose multiclassing prerequisites the scores don't meet, as readable text such as
+ * "Dexterity 13 and Wisdom 13". Empty for a single class or classes outside the SRD.
+ */
+export function unmetPrerequisites(
+  character: Character,
+): { className: string; requirement: string }[] {
+  const named = character.classes.filter((entry) => entry.name.trim());
+  if (named.length < 2) {
+    return [];
+  }
+  const label = (id: Ability) => ABILITIES.find((ability) => ability.id === id)!.label;
+  return named.flatMap((entry) => {
+    const srdClass = findSrdClass(entry.name);
+    if (!srdClass) {
+      return [];
+    }
+    const met = srdClass.prerequisites.some((group) =>
+      group.every((ability) => (character.abilityScores[ability] ?? 0) >= MULTICLASS_MINIMUM),
+    );
+    if (met) {
+      return [];
+    }
+    const requirement = srdClass.prerequisites
+      .map((group) =>
+        group.map((ability) => `${label(ability)} ${MULTICLASS_MINIMUM}`).join(' and '),
+      )
+      .join(' or ');
+    return [{ className: srdClass.name, requirement }];
+  });
 }
 
 export const POINT_BUY_BUDGET = 27;
@@ -172,27 +236,107 @@ export function helperTotal(helper: AbilityHelper, ability: Ability): number | n
 }
 
 /** 8 + proficiency + spellcasting modifier; `null` until a spellcasting ability is picked. */
-export function calculatedSpellSaveDc(character: Character): number | null {
-  const ability = character.spellcasting.ability;
-  return ability
-    ? 8 + proficiencyBonus(character) + abilityModifier(character.abilityScores[ability])
-    : null;
+export function calculatedSpellSaveDc(
+  character: Character,
+  source: SpellcastingSource,
+): number | null {
+  const bonus = calculatedSpellAttackBonus(character, source);
+  return bonus === null ? null : 8 + bonus;
 }
 
-export function spellSaveDc(character: Character): number | null {
-  return character.spellcasting.saveDcOverride ?? calculatedSpellSaveDc(character);
+export function spellSaveDc(character: Character, source: SpellcastingSource): number | null {
+  return source.saveDcOverride ?? calculatedSpellSaveDc(character, source);
 }
 
 /** Proficiency + spellcasting modifier; `null` until a spellcasting ability is picked. */
-export function calculatedSpellAttackBonus(character: Character): number | null {
-  const ability = character.spellcasting.ability;
-  return ability
-    ? proficiencyBonus(character) + abilityModifier(character.abilityScores[ability])
+export function calculatedSpellAttackBonus(
+  character: Character,
+  source: SpellcastingSource,
+): number | null {
+  return source.ability
+    ? proficiencyBonus(character) + abilityModifier(character.abilityScores[source.ability])
     : null;
 }
 
-export function spellAttackBonus(character: Character): number | null {
-  return character.spellcasting.attackBonusOverride ?? calculatedSpellAttackBonus(character);
+export function spellAttackBonus(character: Character, source: SpellcastingSource): number | null {
+  return source.attackBonusOverride ?? calculatedSpellAttackBonus(character, source);
+}
+
+/** Spell slots of levels 1 to 9 for each caster level, from the multiclass spellcaster table. */
+const SLOTS_BY_CASTER_LEVEL: readonly (readonly number[])[] = [
+  [],
+  [2],
+  [3],
+  [4, 2],
+  [4, 3],
+  [4, 3, 2],
+  [4, 3, 3],
+  [4, 3, 3, 1],
+  [4, 3, 3, 2],
+  [4, 3, 3, 3, 1],
+  [4, 3, 3, 3, 2],
+  [4, 3, 3, 3, 2, 1],
+  [4, 3, 3, 3, 2, 1],
+  [4, 3, 3, 3, 2, 1, 1],
+  [4, 3, 3, 3, 2, 1, 1],
+  [4, 3, 3, 3, 2, 1, 1, 1],
+  [4, 3, 3, 3, 2, 1, 1, 1],
+  [4, 3, 3, 3, 2, 1, 1, 1, 1],
+  [4, 3, 3, 3, 3, 1, 1, 1, 1],
+  [4, 3, 3, 3, 3, 2, 1, 1, 1],
+  [4, 3, 3, 3, 3, 2, 2, 1, 1],
+];
+
+/**
+ * The caster level that picks the row of the slot table. One class with slots uses its own
+ * progression (half and third casters round up, from levels 2 and 3); several classes add
+ * up full levels, half levels and third levels, rounded down.
+ */
+export function casterLevel(classes: readonly CharacterClass[]): number {
+  const casters = classes.filter(
+    (entry) => entry.casterType !== 'none' && entry.casterType !== 'pact',
+  );
+  if (casters.length === 1) {
+    const [{ casterType, level }] = casters;
+    const value = Math.max(0, level ?? 0);
+    if (casterType === 'full') {
+      return value;
+    }
+    const divisor = casterType === 'half' ? 2 : 3;
+    return value >= divisor ? Math.ceil(value / divisor) : 0;
+  }
+  return casters.reduce((sum, entry) => {
+    const value = Math.max(0, entry.level ?? 0);
+    const divisor = entry.casterType === 'full' ? 1 : entry.casterType === 'half' ? 2 : 3;
+    return sum + Math.floor(value / divisor);
+  }, 0);
+}
+
+export interface CalculatedSlots {
+  /** Slots of levels 1 to 9. */
+  slots: number[];
+  pact: { count: number; slotLevel: number };
+}
+
+export function calculateSpellSlots(classes: readonly CharacterClass[]): CalculatedSlots {
+  const row = SLOTS_BY_CASTER_LEVEL[Math.min(20, casterLevel(classes))];
+  const slots = Array.from({ length: 9 }, (_, index) => row[index] ?? 0);
+  const pactLevel = Math.min(
+    20,
+    classes
+      .filter((entry) => entry.casterType === 'pact')
+      .reduce((sum, entry) => sum + Math.max(0, entry.level ?? 0), 0),
+  );
+  return { slots, pact: pactSlotsForLevel(pactLevel) };
+}
+
+/** The Warlock's Pact Magic table: how many slots, and of which level. */
+function pactSlotsForLevel(level: number): { count: number; slotLevel: number } {
+  if (level <= 0) {
+    return { count: 0, slotLevel: 0 };
+  }
+  const count = level === 1 ? 1 : level <= 10 ? 2 : level <= 16 ? 3 : 4;
+  return { count, slotLevel: Math.min(5, Math.ceil(level / 2)) };
 }
 
 /** "Cantrips", "1st level", "2nd level", … */

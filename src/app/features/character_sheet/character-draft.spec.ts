@@ -67,8 +67,8 @@ describe('character draft', () => {
     expect(character.abilityScores).toEqual({ ...blank.abilityScores, dex: 14 });
     expect(character.skills.stealth).toEqual({ proficiency: 'none', override: 3 });
     expect(character.classes).toEqual([
-      { name: 'Wizard', subclass: '', level: 3, hitDie: 8 },
-      { name: '', subclass: '', level: 1, hitDie: 8 },
+      { name: 'Wizard', subclass: '', level: 3, hitDie: 8, casterType: 'none' },
+      { name: '', subclass: '', level: 1, hitDie: 8, casterType: 'none' },
     ]);
     expect(character.combat.deathSaveSuccesses).toEqual([true, false, false]);
     expect(character.combat.speed).toBe('30 ft.');
@@ -85,7 +85,7 @@ describe('character draft', () => {
       magicItems: [{ name: 'Wand', chargesMax: 7, attuned: 'yes' }],
     });
 
-    expect(character.spellcasting.ability).toBe('');
+    expect(character.spellcasting.sources).toEqual([]);
     expect(character.spellcasting.spells.map((spell) => spell.spellLevel)).toEqual([0, 9, 0]);
     expect(character.spellcasting.spells[0].name).toBe('Light');
     expect(character.spellcasting.slots.length).toBe(9);
@@ -121,6 +121,31 @@ describe('character draft', () => {
     expect(ids.every((id) => id.length > 0)).toBe(true);
     expect(secrets[0].knownBy).toEqual(['a1', '']);
     expect(hooks).toEqual(['My sister is alive', '', '']);
+  });
+
+  it('repairs multiclass data: dice, caster types, sources and the spells that use them', () => {
+    const character = normalizeCharacter({
+      classes: [{ name: 'Odd', hitDie: 7, casterType: 'quarter' }],
+      combat: { hitDiceSpent: 3 },
+      spellcasting: {
+        sources: [
+          { id: 's1', name: 'Cleric', ability: 'wis' },
+          { id: 's1', name: 'Sorcerer', ability: 'luck' },
+        ],
+        spells: [
+          { name: 'Bless', sourceId: 's1' },
+          { name: 'Lost', sourceId: 'gone' },
+        ],
+      },
+    });
+    const [cleric, sorcerer] = character.spellcasting.sources;
+
+    expect(character.classes[0]).toMatchObject({ hitDie: 8, casterType: 'none' });
+    expect(character.combat.hitDiceSpent).toEqual({ d6: null, d8: null, d10: null, d12: null });
+    expect(cleric).toMatchObject({ id: 's1', ability: 'wis' });
+    expect(sorcerer.id).not.toBe('s1');
+    expect(sorcerer.ability).toBe('');
+    expect(character.spellcasting.spells.map((spell) => spell.sourceId)).toEqual(['s1', '']);
   });
 
   it('turns anything that is not an object into a blank sheet', () => {

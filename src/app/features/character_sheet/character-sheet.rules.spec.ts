@@ -1,8 +1,13 @@
-import { Character } from '../../core/models/character';
-import { newCharacter } from './character-draft';
+import { CasterType, Character, CharacterClass } from '../../core/models/character';
+import { newCharacter, newSpellcastingSource } from './character-draft';
 import {
   SKILLS,
   abilityModifier,
+  averageHitPoints,
+  calculateSpellSlots,
+  casterLevel,
+  hitDiceByDie,
+  unmetPrerequisites,
   carriedWeight,
   carryingCapacity,
   helperTotal,
@@ -29,7 +34,7 @@ function skill(id: string) {
 /** A level 5 character (proficiency +3) with Dexterity 16 and Wisdom 12. */
 function createCharacter(): Character {
   const character = newCharacter();
-  character.classes[0] = { name: 'Rogue', subclass: '', level: 5, hitDie: 8 };
+  character.classes[0] = { name: 'Rogue', subclass: '', level: 5, hitDie: 8, casterType: 'none' };
   character.abilityScores.dex = 16;
   character.abilityScores.wis = 12;
   return character;
@@ -54,8 +59,14 @@ describe('character sheet rules', () => {
 
   it('adds up the levels of all classes', () => {
     const character = createCharacter();
-    character.classes.push({ name: 'Fighter', subclass: '', level: 2, hitDie: 10 });
-    character.classes.push({ name: '', subclass: '', level: null, hitDie: 8 });
+    character.classes.push({
+      name: 'Fighter',
+      subclass: '',
+      level: 2,
+      hitDie: 10,
+      casterType: 'none',
+    });
+    character.classes.push({ name: '', subclass: '', level: null, hitDie: 8, casterType: 'none' });
 
     expect(totalLevel(character.classes)).toBe(7);
     expect(proficiencyBonus(character)).toBe(3);
@@ -114,28 +125,129 @@ describe('character sheet rules', () => {
   it('sums Hit Dice by die size, largest first', () => {
     expect(
       hitDiceSummary([
-        { name: 'Rogue', subclass: '', level: 3, hitDie: 8 },
-        { name: 'Fighter', subclass: '', level: 2, hitDie: 10 },
-        { name: 'Bard', subclass: '', level: 1, hitDie: 8 },
-        { name: '', subclass: '', level: null, hitDie: 12 },
+        { name: 'Rogue', subclass: '', level: 3, hitDie: 8, casterType: 'none' },
+        { name: 'Fighter', subclass: '', level: 2, hitDie: 10, casterType: 'none' },
+        { name: 'Bard', subclass: '', level: 1, hitDie: 8, casterType: 'none' },
+        { name: '', subclass: '', level: null, hitDie: 12, casterType: 'none' },
       ]),
     ).toBe('2d10 + 4d8');
     expect(hitDiceSummary([])).toBe('');
   });
 
-  it('calculates spell save DC and attack bonus from the spellcasting ability', () => {
+  it('calculates spell save DC and attack bonus per spellcasting source', () => {
     const character = createCharacter();
-    expect(spellSaveDc(character)).toBeNull();
-    expect(spellAttackBonus(character)).toBeNull();
+    const source = newSpellcastingSource('Rogue');
+    expect(spellSaveDc(character, source)).toBeNull();
+    expect(spellAttackBonus(character, source)).toBeNull();
 
-    character.spellcasting.ability = 'dex';
-    expect(spellSaveDc(character)).toBe(14);
-    expect(spellAttackBonus(character)).toBe(6);
+    source.ability = 'dex';
+    expect(spellSaveDc(character, source)).toBe(14);
+    expect(spellAttackBonus(character, source)).toBe(6);
 
-    character.spellcasting.saveDcOverride = 15;
-    character.spellcasting.attackBonusOverride = 7;
-    expect(spellSaveDc(character)).toBe(15);
-    expect(spellAttackBonus(character)).toBe(7);
+    const wisdom = newSpellcastingSource('Cleric', 'wis');
+    expect(spellSaveDc(character, wisdom)).toBe(12);
+
+    source.saveDcOverride = 15;
+    source.attackBonusOverride = 7;
+    expect(spellSaveDc(character, source)).toBe(15);
+    expect(spellAttackBonus(character, source)).toBe(7);
+  });
+
+  function classes(...entries: [string, number, CasterType][]): CharacterClass[] {
+    return entries.map(([name, level, casterType]) => ({
+      name,
+      subclass: '',
+      level,
+      hitDie: 8,
+      casterType,
+    }));
+  }
+
+  it('uses the own slot progression of a single class', () => {
+    expect(calculateSpellSlots(classes(['Wizard', 5, 'full'])).slots).toEqual([
+      4, 3, 2, 0, 0, 0, 0, 0, 0,
+    ]);
+    expect(casterLevel(classes(['Paladin', 1, 'half']))).toBe(0);
+    expect(casterLevel(classes(['Paladin', 5, 'half']))).toBe(3);
+    expect(casterLevel(classes(['Fighter', 3, 'third']))).toBe(1);
+    expect(casterLevel(classes(['Fighter', 7, 'third']))).toBe(3);
+    expect(calculateSpellSlots(classes(['Wizard', 20, 'full'])).slots).toEqual([
+      4, 3, 3, 3, 3, 2, 2, 1, 1,
+    ]);
+  });
+
+  it('adds up multiclass caster levels, rounding half and third casters down', () => {
+    expect(casterLevel(classes(['Paladin', 5, 'half'], ['Sorcerer', 3, 'full']))).toBe(5);
+    expect(casterLevel(classes(['Paladin', 1, 'half'], ['Wizard', 5, 'full']))).toBe(5);
+    expect(casterLevel(classes(['Fighter', 8, 'third'], ['Ranger', 5, 'half']))).toBe(4);
+    expect(casterLevel(classes(['Rogue', 4, 'none'], ['Cleric', 3, 'full']))).toBe(3);
+  });
+
+  it('keeps Pact Magic apart from the other slots', () => {
+    expect(calculateSpellSlots(classes(['Warlock', 5, 'pact']))).toEqual({
+      slots: [0, 0, 0, 0, 0, 0, 0, 0, 0],
+      pact: { count: 2, slotLevel: 3 },
+    });
+    const mixed = calculateSpellSlots(classes(['Warlock', 2, 'pact'], ['Sorcerer', 3, 'full']));
+    expect(mixed.slots.slice(0, 3)).toEqual([4, 2, 0]);
+    expect(mixed.pact).toEqual({ count: 2, slotLevel: 1 });
+    expect(calculateSpellSlots(classes(['Warlock', 1, 'pact'])).pact).toEqual({
+      count: 1,
+      slotLevel: 1,
+    });
+    expect(calculateSpellSlots(classes(['Warlock', 17, 'pact'])).pact).toEqual({
+      count: 4,
+      slotLevel: 5,
+    });
+  });
+
+  it('averages hit points over all classes, with the full die only at the very first level', () => {
+    const character = newCharacter();
+    character.abilityScores.con = 14;
+    character.classes = [
+      { name: 'Fighter', subclass: '', level: 1, hitDie: 10, casterType: 'none' },
+      { name: 'Rogue', subclass: '', level: 2, hitDie: 8, casterType: 'none' },
+    ];
+    expect(averageHitPoints(character)).toBe(12 + 7 + 7);
+
+    character.abilityScores.con = 1;
+    character.classes = [{ name: 'Wizard', subclass: '', level: 3, hitDie: 6, casterType: 'full' }];
+    expect(averageHitPoints(character)).toBe(3);
+
+    character.classes = [{ name: '', subclass: '', level: null, hitDie: 8, casterType: 'none' }];
+    expect(averageHitPoints(character)).toBeNull();
+  });
+
+  it('lists the Hit Dice by size', () => {
+    expect(
+      hitDiceByDie([
+        { name: 'Rogue', subclass: '', level: 3, hitDie: 8, casterType: 'none' },
+        { name: 'Fighter', subclass: '', level: 2, hitDie: 10, casterType: 'none' },
+      ]),
+    ).toEqual([
+      { die: 'd10', sides: 10, count: 2 },
+      { die: 'd8', sides: 8, count: 3 },
+    ]);
+  });
+
+  it('names unmet multiclassing prerequisites, but only when multiclassing', () => {
+    const character = newCharacter();
+    character.abilityScores.dex = 14;
+    character.abilityScores.wis = 10;
+    character.classes = classes(['Fighter', 3, 'none']).concat(classes(['Monk', 1, 'none']));
+    expect(unmetPrerequisites(character)).toEqual([
+      { className: 'Monk', requirement: 'Dexterity 13 and Wisdom 13' },
+    ]);
+
+    character.abilityScores.dex = 10;
+    character.abilityScores.str = 10;
+    expect(unmetPrerequisites(character)[0]).toEqual({
+      className: 'Fighter',
+      requirement: 'Strength 13 or Dexterity 13',
+    });
+
+    character.classes = classes(['Monk', 4, 'none']);
+    expect(unmetPrerequisites(character)).toEqual([]);
   });
 
   it('names spell levels', () => {

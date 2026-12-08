@@ -36,12 +36,21 @@ export interface AbilityHelper {
   increases: Record<Ability, number | null>;
 }
 
+/**
+ * How a class counts toward spell slots: full casters by their whole level, half and third
+ * casters by part of it, pact casters (Warlock) with separate Pact Magic slots.
+ */
+export type CasterType = 'none' | 'full' | 'half' | 'third' | 'pact';
+
+export type HitDie = 'd6' | 'd8' | 'd10' | 'd12';
+
 export interface CharacterClass {
   name: string;
   subclass: string;
   level: number | null;
   /** Sides of the class's Hit Die: 6, 8, 10 or 12. */
   hitDie: number;
+  casterType: CasterType;
 }
 
 export interface SavingThrow {
@@ -64,7 +73,8 @@ export interface CharacterCombat {
   hitPointsMax: number | null;
   hitPointsCurrent: number | null;
   hitPointsTemporary: number | null;
-  hitDiceSpent: number | null;
+  /** Spent Hit Dice per die size, since a multiclass character has several kinds. */
+  hitDiceSpent: Record<HitDie, number | null>;
   deathSaveSuccesses: boolean[];
   deathSaveFailures: boolean[];
 }
@@ -140,21 +150,38 @@ export interface Spell {
   components: string;
   duration: string;
   notes: string;
+  /** The `SpellcastingSource` it is cast through; empty when there is only one. */
+  sourceId: string;
 }
 
-export interface Spellcasting {
-  /** Off for characters without spells; the spells page then stays out of the way. */
-  enabled: boolean;
-  /** The class that casts, such as "Wizard". */
-  className: string;
+/** A class (or species, feat, …) that casts spells, with its own ability, DC and attack. */
+export interface SpellcastingSource {
+  /** Stable, so spells can name their source even after a rename. */
+  id: string;
+  /** Such as "Wizard" or "Tiefling". */
+  name: string;
   /** Empty until the player picks one. */
   ability: Ability | '';
   /** A value typed in by hand; `null` uses the calculated one. */
   saveDcOverride: number | null;
   /** A value typed in by hand; `null` uses the calculated one. */
   attackBonusOverride: number | null;
+}
+
+/** Warlock Pact Magic: a few slots, all of one level, kept apart from the other slots. */
+export interface PactSlots {
+  count: number | null;
+  slotLevel: number | null;
+  used: number | null;
+}
+
+export interface Spellcasting {
+  /** Off for characters without spells; the spells page then stays out of the way. */
+  enabled: boolean;
+  sources: SpellcastingSource[];
   /** Slots for spell levels 1 to 9, in that order. */
   slots: SpellSlots[];
+  pactSlots: PactSlots;
   spells: Spell[];
 }
 

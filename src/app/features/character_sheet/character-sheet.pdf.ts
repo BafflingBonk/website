@@ -22,6 +22,7 @@ import {
   carriedWeight,
   carryingCapacity,
   formatModifier,
+  hitDiceByDie,
   hitDiceSummary,
   initiative,
   passiveScore,
@@ -56,11 +57,37 @@ const FOOTER_SPACE = 18;
 const BODY_SIZE = 9.5;
 const LINE = 1.3;
 
-const INK = rgb(0.1, 0.1, 0.12);
-const MUTED = rgb(0.42, 0.42, 0.46);
-const RULE = rgb(0.78, 0.78, 0.8);
-// The site's violet, dark enough to print well in black and white.
-const ACCENT = rgb(0.33, 0.17, 0.62);
+export type PdfStyle = 'print' | 'screen';
+
+interface PdfPalette {
+  /** Page colour; none for print, so the paper stays white. */
+  background?: Color;
+  /** Fill of boxes; none for print. */
+  surface?: Color;
+  ink: Color;
+  muted: Color;
+  rule: Color;
+  accent: Color;
+}
+
+const PALETTES: Record<PdfStyle, PdfPalette> = {
+  // The site's violet, dark enough to print well in black and white.
+  print: {
+    ink: rgb(0.1, 0.1, 0.12),
+    muted: rgb(0.42, 0.42, 0.46),
+    rule: rgb(0.78, 0.78, 0.8),
+    accent: rgb(0.33, 0.17, 0.62),
+  },
+  // Close to the site's dark theme, a little lighter so long reading stays comfortable.
+  screen: {
+    background: rgb(0.086, 0.075, 0.114),
+    surface: rgb(0.125, 0.11, 0.165),
+    ink: rgb(0.91, 0.89, 0.95),
+    muted: rgb(0.62, 0.59, 0.7),
+    rule: rgb(0.27, 0.24, 0.34),
+    accent: rgb(0.72, 0.6, 1),
+  },
+};
 
 interface Fonts {
   regular: PDFFont;
@@ -88,6 +115,7 @@ class PdfWriter {
     private readonly doc: PDFDocument,
     readonly fonts: Fonts,
     private readonly size: [number, number],
+    readonly colors: PdfPalette,
   ) {
     this.newPage();
   }
@@ -107,6 +135,15 @@ class PdfWriter {
   newPage(): void {
     this.page = this.doc.addPage(this.size);
     this.pages.push(this.page);
+    if (this.colors.background) {
+      this.page.drawRectangle({
+        x: 0,
+        y: 0,
+        width: this.size[0],
+        height: this.size[1],
+        color: this.colors.background,
+      });
+    }
     this.y = this.size[1] - MARGIN;
   }
 
@@ -190,7 +227,7 @@ class PdfWriter {
       y,
       font,
       size: options.size ?? BODY_SIZE,
-      color: options.color ?? INK,
+      color: options.color ?? this.colors.ink,
     });
   }
 
@@ -239,10 +276,10 @@ class PdfWriter {
     this.draw(title.toUpperCase(), this.left, this.y, {
       font: this.fonts.bold,
       size: 10.5,
-      color: ACCENT,
+      color: this.colors.accent,
     });
     this.y -= 5;
-    this.rule(ACCENT);
+    this.rule(this.colors.accent, 1);
     this.y -= 2;
   }
 
@@ -250,7 +287,11 @@ class PdfWriter {
     this.space(6);
     this.ensure(30);
     this.y -= 12;
-    this.draw(title, this.left, this.y, { font: this.fonts.bold, size: 9, color: MUTED });
+    this.draw(title, this.left, this.y, {
+      font: this.fonts.bold,
+      size: 9,
+      color: this.colors.muted,
+    });
     this.y -= 2;
   }
 
@@ -266,7 +307,7 @@ class PdfWriter {
       const x = this.left + this.measure(name, this.fonts.bold, 10.5) + 8;
       const room = this.left + this.width - x;
       const [line] = this.wrap(meta, this.fonts.regular, 8.5, Math.max(room, 1));
-      this.draw(line, x, this.y, { size: 8.5, color: MUTED });
+      this.draw(line, x, this.y, { size: 8.5, color: this.colors.muted });
     }
     this.y -= 1;
   }
@@ -283,7 +324,7 @@ class PdfWriter {
       this.draw(column.label.toUpperCase(), x, this.y, {
         font: this.fonts.bold,
         size: 7,
-        color: MUTED,
+        color: this.colors.muted,
       });
       x += widths[index];
     });
@@ -307,17 +348,25 @@ class PdfWriter {
     }
   }
 
-  rule(color: Color = RULE): void {
+  rule(color: Color = this.colors.rule, thickness = 0.5): void {
     this.page.drawLine({
       start: { x: this.left, y: this.y },
       end: { x: this.left + this.width, y: this.y },
-      thickness: color === RULE ? 0.5 : 1,
+      thickness,
       color,
     });
   }
 
   box(x: number, y: number, width: number, height: number): void {
-    this.page.drawRectangle({ x, y, width, height, borderColor: RULE, borderWidth: 0.8 });
+    this.page.drawRectangle({
+      x,
+      y,
+      width,
+      height,
+      borderColor: this.colors.rule,
+      borderWidth: 0.8,
+      color: this.colors.surface,
+    });
   }
 
   /** Small squares to tick at the table, the first `filled` already ticked. */
@@ -329,9 +378,9 @@ class PdfWriter {
         y: baseline - 1,
         width: 7.5,
         height: 7.5,
-        borderColor: INK,
+        borderColor: this.colors.ink,
         borderWidth: 0.7,
-        color: i < filled ? INK : undefined,
+        color: i < filled ? this.colors.ink : undefined,
       });
     }
     return shown * 10;
@@ -344,12 +393,17 @@ class PdfWriter {
     this.page.drawCircle({
       ...centre,
       size: 3,
-      borderColor: INK,
+      borderColor: this.colors.ink,
       borderWidth: 0.7,
-      color: proficient ? INK : undefined,
+      color: proficient ? this.colors.ink : undefined,
     });
     if (level === 'expertise') {
-      this.page.drawCircle({ ...centre, size: 4.8, borderColor: INK, borderWidth: 0.6 });
+      this.page.drawCircle({
+        ...centre,
+        size: 4.8,
+        borderColor: this.colors.ink,
+        borderWidth: 0.6,
+      });
     }
   }
 }
@@ -357,6 +411,7 @@ class PdfWriter {
 export async function createCharacterPdf(
   character: Character,
   paper: PaperSize,
+  style: PdfStyle = 'print',
 ): Promise<Uint8Array> {
   const doc = await PDFDocument.create();
   const fonts: Fonts = {
@@ -365,7 +420,7 @@ export async function createCharacterPdf(
     italic: await doc.embedFont(StandardFonts.HelveticaOblique),
   };
   const size = (paper === 'a4' ? PageSizes.A4 : PageSizes.Letter) as [number, number];
-  const writer = new PdfWriter(doc, fonts, size);
+  const writer = new PdfWriter(doc, fonts, size, PALETTES[style]);
 
   drawBasics(writer, character);
   drawGear(writer, character);
@@ -382,7 +437,7 @@ export async function createCharacterPdf(
     writer.paragraph(character.notes);
   }
   writer.space(18);
-  writer.paragraph(ATTRIBUTION, { size: 7, color: MUTED });
+  writer.paragraph(ATTRIBUTION, { size: 7, color: writer.colors.muted });
   drawFooters(writer, character, size);
 
   const name = character.name.trim() || 'Unnamed character';
@@ -452,7 +507,7 @@ function drawBasics(writer: PdfWriter, character: Character): void {
     const player = `Player: ${character.playerName.trim()}`;
     writer.draw(player, right - writer.measure(player, fonts.regular, 9), writer.y + 6, {
       size: 9,
-      color: MUTED,
+      color: writer.colors.muted,
     });
   }
   const classes = character.classes
@@ -470,7 +525,7 @@ function drawBasics(writer: PdfWriter, character: Character): void {
     character.alignment,
     character.experience !== null ? `${character.experience} XP` : '',
   ].filter((part) => part.trim());
-  writer.paragraph(identity.join('  ·  '), { color: MUTED });
+  writer.paragraph(identity.join('  ·  '), { color: writer.colors.muted });
   writer.y -= 8;
 
   // Stat strip: the numbers needed every round.
@@ -503,7 +558,7 @@ function drawBasics(writer: PdfWriter, character: Character): void {
     writer.draw(label.toUpperCase(), x + 5, boxTop - 10, {
       font: fonts.bold,
       size: 6.5,
-      color: MUTED,
+      color: writer.colors.muted,
     });
     const value =
       label === 'Current HP'
@@ -511,10 +566,12 @@ function drawBasics(writer: PdfWriter, character: Character): void {
         : label === 'Temporary HP'
           ? combat.hitPointsTemporary
           : label === 'Hit Dice spent'
-            ? combat.hitDiceSpent
+            ? spentHitDice(character)
             : null;
-    if (value !== null) {
-      writer.drawCentred(String(value), x + width / 2, boxTop - 32, { font: fonts.bold, size: 15 });
+    if (value !== null && value !== '') {
+      const text = String(value);
+      const size = writer.measure(text, fonts.bold, 15) > width - 8 ? 10 : 15;
+      writer.drawCentred(text, x + width / 2, boxTop - 32, { font: fonts.bold, size });
     }
     if (label === 'Death saves') {
       const successes = combat.deathSaveSuccesses.filter(Boolean).length;
@@ -545,7 +602,7 @@ function drawBasics(writer: PdfWriter, character: Character): void {
     writer.drawCentred(ability.label.toUpperCase(), centre, boxY + 39, {
       font: fonts.bold,
       size: 6.5,
-      color: MUTED,
+      color: writer.colors.muted,
     });
     const score = character.abilityScores[ability.id];
     writer.drawCentred(formatModifier(abilityModifier(score)), centre, boxY + 18, {
@@ -554,12 +611,16 @@ function drawBasics(writer: PdfWriter, character: Character): void {
     });
     writer.drawCentred(score === null ? '—' : String(score), centre, boxY + 6, {
       size: 8,
-      color: MUTED,
+      color: writer.colors.muted,
     });
   });
 
   let leftY = top - 3 * 56 - 6;
-  writer.draw('SAVING THROWS', left, leftY, { font: fonts.bold, size: 7, color: MUTED });
+  writer.draw('SAVING THROWS', left, leftY, {
+    font: fonts.bold,
+    size: 7,
+    color: writer.colors.muted,
+  });
   leftY -= 4;
   for (const ability of ABILITIES) {
     leftY -= 13;
@@ -571,7 +632,7 @@ function drawBasics(writer: PdfWriter, character: Character): void {
   }
 
   let rightY = top - 8;
-  writer.draw('SKILLS', rightX, rightY, { font: fonts.bold, size: 7, color: MUTED });
+  writer.draw('SKILLS', rightX, rightY, { font: fonts.bold, size: 7, color: writer.colors.muted });
   rightY -= 2;
   for (const skill of SKILLS) {
     rightY -= 12.5;
@@ -581,18 +642,22 @@ function drawBasics(writer: PdfWriter, character: Character): void {
     });
     writer.draw(skill.label, rightX + 40, rightY);
     const ability = ABILITIES.find((entry) => entry.id === skill.ability)!.short;
-    writer.draw(ability, rightX + 140, rightY, { size: 7, color: MUTED });
+    writer.draw(ability, rightX + 140, rightY, { size: 7, color: writer.colors.muted });
   }
   if (character.jackOfAllTrades) {
     rightY -= 12;
     writer.draw('Jack of All Trades applied', rightX + 14, rightY, {
       font: fonts.italic,
       size: 7.5,
-      color: MUTED,
+      color: writer.colors.muted,
     });
   }
   rightY -= 18;
-  writer.draw('PASSIVE SCORES', rightX, rightY, { font: fonts.bold, size: 7, color: MUTED });
+  writer.draw('PASSIVE SCORES', rightX, rightY, {
+    font: fonts.bold,
+    size: 7,
+    color: writer.colors.muted,
+  });
   rightY -= 2;
   for (const id of PASSIVE_SKILLS) {
     rightY -= 12.5;
@@ -613,7 +678,7 @@ function statRow(writer: PdfWriter, stats: [string, string][], height: number): 
     writer.drawCentred(label.toUpperCase(), x + width / 2, writer.y - 10, {
       font: writer.fonts.bold,
       size: 6.5,
-      color: MUTED,
+      color: writer.colors.muted,
     });
     // Long values ("2d10 + 4d8") shrink to fit the box instead of being cut off.
     let size = 13;
@@ -690,14 +755,17 @@ function drawGear(writer: PdfWriter, character: Character): void {
     writer.space(4);
     writer.paragraph(
       `Carrying ${carriedWeight(character.equipment)} lb of ${carryingCapacity(character)} lb.`,
-      { color: MUTED, size: 8.5 },
+      { color: writer.colors.muted, size: 8.5 },
     );
   }
 
   if (character.magicItems.length > 0) {
     writer.section('Magic items');
     const attuned = character.magicItems.filter((item) => item.attuned).length;
-    writer.paragraph(`Attuned to ${attuned} of ${ATTUNEMENT_LIMIT}.`, { color: MUTED, size: 8.5 });
+    writer.paragraph(`Attuned to ${attuned} of ${ATTUNEMENT_LIMIT}.`, {
+      color: writer.colors.muted,
+      size: 8.5,
+    });
     for (const item of character.magicItems) {
       const charges = item.chargesMax ? `${item.chargesMax} charges` : '';
       writer.entry(item.name, [item.attuned ? 'Attuned' : '', charges, item.recharge]);
@@ -727,20 +795,26 @@ function ticksLine(writer: PdfWriter, count: number, used: number): void {
 
 function drawSpells(writer: PdfWriter, character: Character): void {
   const casting = character.spellcasting;
-  const saveDc = spellSaveDc(character);
-  const attack = spellAttackBonus(character);
-  const ability = ABILITIES.find((entry) => entry.id === casting.ability)?.label ?? '';
   writer.section('Spellcasting');
-  statRow(
-    writer,
-    [
-      ['Class', casting.className],
-      ['Ability', ability],
-      ['Spell save DC', saveDc === null ? '' : String(saveDc)],
-      ['Spell attack', attack === null ? '' : formatModifier(attack)],
-    ],
-    36,
-  );
+  casting.sources.forEach((source, index) => {
+    if (index > 0) {
+      writer.y -= 6;
+    }
+    const saveDc = spellSaveDc(character, source);
+    const attack = spellAttackBonus(character, source);
+    statRow(
+      writer,
+      [
+        ['Casts as', source.name],
+        ['Ability', ABILITIES.find((entry) => entry.id === source.ability)?.label ?? ''],
+        ['Spell save DC', saveDc === null ? '' : String(saveDc)],
+        ['Spell attack', attack === null ? '' : formatModifier(attack)],
+      ],
+      36,
+    );
+  });
+  const sourceNames = new Map(casting.sources.map((source) => [source.id, source.name.trim()]));
+  const showSource = casting.sources.length > 1;
 
   const slotLevels = casting.slots
     .map((slots, index) => ({ level: index + 1, ...slots }))
@@ -754,6 +828,13 @@ function drawSpells(writer: PdfWriter, character: Character): void {
       writer.tickBoxes(slots.max ?? 0, slots.used ?? 0, writer.left + 64, writer.y);
     }
   }
+  const pact = casting.pactSlots;
+  if ((pact.count ?? 0) > 0) {
+    writer.subsection(`Pact Magic: level ${pact.slotLevel ?? '?'} slots, back on a short rest`);
+    writer.ensure(14);
+    writer.y -= 13;
+    writer.tickBoxes(pact.count ?? 0, pact.used ?? 0, writer.left, writer.y);
+  }
 
   for (let level = 0; level <= 9; level++) {
     const spells = casting.spells.filter((spell) => spell.spellLevel === level);
@@ -763,6 +844,7 @@ function drawSpells(writer: PdfWriter, character: Character): void {
     writer.subsection(spellLevelLabel(level));
     for (const spell of spells) {
       const flags = [
+        showSource ? (sourceNames.get(spell.sourceId) ?? '') : '',
         level > 0 && spell.prepared ? 'Prepared' : '',
         spell.ritual ? 'Ritual' : '',
         spell.concentration ? 'Concentration' : '',
@@ -773,13 +855,22 @@ function drawSpells(writer: PdfWriter, character: Character): void {
         .filter(Boolean)
         .join('  ·  ');
       if (details) {
-        writer.paragraph(details, { color: MUTED, size: 8.5 });
+        writer.paragraph(details, { color: writer.colors.muted, size: 8.5 });
       }
       if (spell.notes.trim()) {
         writer.paragraph(spell.notes);
       }
     }
   }
+}
+
+/** Spent Hit Dice such as "1d10 + 2d8", or empty when none are spent. */
+function spentHitDice(character: Character): string {
+  return hitDiceByDie(character.classes)
+    .map(({ die }) => ({ die, spent: character.combat.hitDiceSpent[die] ?? 0 }))
+    .filter(({ spent }) => spent > 0)
+    .map(({ die, spent }) => `${spent}${die}`)
+    .join(' + ');
 }
 
 function hasSocial(character: Character): boolean {
@@ -878,7 +969,7 @@ function drawSocial(writer: PdfWriter, character: Character): void {
         .filter(Boolean)
         .join(', ');
       if (knownBy) {
-        writer.paragraph(`Known by: ${knownBy}`, { color: MUTED, size: 8.5 });
+        writer.paragraph(`Known by: ${knownBy}`, { color: writer.colors.muted, size: 8.5 });
       }
     });
     writer.labelled('Please avoid', social.avoid);
@@ -890,7 +981,10 @@ function drawSocial(writer: PdfWriter, character: Character): void {
       writer.ensure(BODY_SIZE * LINE);
       writer.tickBoxes(1, goal.done ? 1 : 0, writer.left, writer.y - BODY_SIZE * LINE + 2);
       const label = goal.longTerm ? `${goal.text} (long-term)` : goal.text;
-      writer.paragraph(label, { x: writer.left + 14, color: goal.done ? MUTED : INK });
+      writer.paragraph(label, {
+        x: writer.left + 14,
+        color: goal.done ? writer.colors.muted : writer.colors.ink,
+      });
     }
   }
 
@@ -930,9 +1024,9 @@ function drawFooters(writer: PdfWriter, character: Character, size: [number, num
   writer.pages.forEach((page, index) => {
     writer.page = page;
     const y = MARGIN - 18;
-    writer.draw(name, writer.left, y, { size: 7.5, color: MUTED });
+    writer.draw(name, writer.left, y, { size: 7.5, color: writer.colors.muted });
     const number = `${index + 1} / ${total}`;
     const width = writer.measure(number, writer.fonts.regular, 7.5);
-    writer.draw(number, size[0] - MARGIN - width, y, { size: 7.5, color: MUTED });
+    writer.draw(number, size[0] - MARGIN - width, y, { size: 7.5, color: writer.colors.muted });
   });
 }
