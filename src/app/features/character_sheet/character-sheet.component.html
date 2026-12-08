@@ -1,0 +1,93 @@
+<section class="page">
+  <header class="page-header">
+    <span class="eyebrow">Tool</span>
+    <h1>Character Sheet</h1>
+    <p>
+      A sheet for fifth-edition fantasy roleplaying. Fill it in here and the numbers work themselves
+      out, then download it as a PDF. To keep editing later, open that PDF here again. Your sheet
+      never leaves your browser.
+    </p>
+  </header>
+
+  <div class="toolbar">
+    <button type="button" class="button" [disabled]="busy()" (click)="downloadPdf()">
+      Download PDF
+    </button>
+    <select class="sheet-input paper" aria-label="Paper size" (change)="setPaper($event)">
+      <option value="a4" [selected]="paper() === 'a4'">A4</option>
+      <option value="letter" [selected]="paper() === 'letter'">US Letter</option>
+    </select>
+    <label class="button button--secondary file-button" [class.file-button--busy]="busy()">
+      Open PDF
+      <input
+        type="file"
+        accept="application/pdf,.pdf"
+        [disabled]="busy()"
+        (change)="openPdf($event)"
+      />
+    </label>
+    <button type="button" class="button button--secondary" (click)="newSheet()">New sheet</button>
+  </div>
+  <p class="status" role="status" [class.status--error]="message()?.error">
+    {{ message()?.text }}
+  </p>
+
+  <div class="tabs" role="tablist" aria-label="Sheet sections">
+    @for (tab of tabs; track tab.id; let i = $index) {
+      <button
+        #tabButton
+        type="button"
+        role="tab"
+        class="tab"
+        aria-controls="cs-panel"
+        [id]="'cs-tab-' + tab.id"
+        [attr.aria-selected]="activeTab() === tab.id"
+        [tabIndex]="activeTab() === tab.id ? 0 : -1"
+        (click)="activeTab.set(tab.id)"
+        (keydown)="onTabKeydown($event, i)"
+      >
+        {{ tab.label }}
+      </button>
+    }
+  </div>
+
+  <div id="cs-panel" role="tabpanel" [attr.aria-labelledby]="'cs-tab-' + activeTab()">
+    @switch (activeTab()) {
+      @case ('basics') {
+        <app-character-core [sheet]="sheet" />
+      }
+      @case ('gear') {
+        <app-character-gear [sheet]="sheet" />
+      }
+      @case ('spells') {
+        <app-character-spells [sheet]="sheet" />
+      }
+      @case ('social') {
+        <app-character-social [sheet]="sheet" />
+      }
+      @case ('notes') {
+        <section class="card">
+          <h2 class="sheet-heading">Notes</h2>
+          <label class="sheet-field">
+            <span>Anything else worth keeping</span>
+            <textarea class="notes" rows="12" [formField]="sheet.notes"></textarea>
+          </label>
+        </section>
+      }
+    }
+  </div>
+
+  <p class="attribution">
+    This work includes material taken from the System Reference Document 5.1 ("SRD 5.1") by Wizards
+    of the Coast LLC and available at
+    <a
+      href="https://dnd.wizards.com/resources/systems-reference-document"
+      target="_blank"
+      rel="noopener"
+      >dnd.wizards.com/resources/systems-reference-document</a
+    >. The SRD 5.1 is licensed under the
+    <a href="https://creativecommons.org/licenses/by/4.0/legalcode" target="_blank" rel="noopener"
+      >Creative Commons Attribution 4.0 International License</a
+    >.
+  </p>
+</section>

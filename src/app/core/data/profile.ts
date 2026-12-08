@@ -14,6 +14,7 @@ export const PROFILE: Profile = {
   links: [
     { label: 'Email', url: `mailto:${EMAIL}` },
     { label: 'Reddit', url: `https://www.reddit.com/user/${HANDLE}` },
+    { label: 'YouTube', url: `https://www.youtube.com/@Mutant_Odyssey` },
     { label: 'Buy me a coffee', url: `https://buymeacoffee.com/${HANDLE}` },
   ],
 };

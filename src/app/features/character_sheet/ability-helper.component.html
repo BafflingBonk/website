@@ -1,0 +1,147 @@
+<details class="card helper">
+  <summary>
+    <span class="helper__title">Ability score helper</span>
+    <span class="helper__subtitle">Point buy, standard array, species bonuses, increases</span>
+  </summary>
+
+  <fieldset class="methods">
+    <legend class="visually-hidden">How the base scores are made</legend>
+    @for (option of methods; track option.id) {
+      <label class="check">
+        <input
+          type="radio"
+          name="cs-ability-method"
+          [checked]="method() === option.id"
+          (change)="setMethod(option.id)"
+        />
+        {{ option.label }}
+      </label>
+    }
+  </fieldset>
+
+  @if (method() === 'pointBuy') {
+    <p class="points" [class.points--over]="remainingPoints() < 0">
+      Points left: <strong>{{ remainingPoints() }}</strong> of {{ budget }}
+    </p>
+  }
+
+  <div class="table-scroll">
+    <table class="helper-table">
+      <thead>
+        <tr>
+          <th scope="col">Ability</th>
+          <th scope="col">Base</th>
+          <th scope="col">Species</th>
+          <th scope="col">Increases</th>
+          <th scope="col">Total</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of rows(); track row.id) {
+          <tr>
+            <th scope="row">
+              <abbr [title]="row.label">{{ row.short }}</abbr>
+            </th>
+            <td>
+              @switch (method()) {
+                @case ('pointBuy') {
+                  <div class="stepper">
+                    <button
+                      type="button"
+                      [attr.aria-label]="'Lower ' + row.label"
+                      [disabled]="!row.canLower"
+                      (click)="step(row.id, -1)"
+                    >
+                      −
+                    </button>
+                    <output [attr.aria-label]="row.label + ' base score'">{{
+                      row.base ?? '—'
+                    }}</output>
+                    <button
+                      type="button"
+                      [attr.aria-label]="'Raise ' + row.label"
+                      [disabled]="!row.canRaise"
+                      (click)="step(row.id, 1)"
+                    >
+                      +
+                    </button>
+                  </div>
+                }
+                @case ('standardArray') {
+                  <select
+                    class="sheet-input"
+                    [attr.aria-label]="row.label + ' base score'"
+                    (change)="setBase(row.id, $event)"
+                  >
+                    <option value="" [selected]="row.base === null">—</option>
+                    @for (value of standardArray; track value) {
+                      <option
+                        [value]="value"
+                        [selected]="value === row.base"
+                        [disabled]="row.takenValues.includes(value)"
+                      >
+                        {{ value }}
+                      </option>
+                    }
+                  </select>
+                }
+                @default {
+                  <input
+                    class="sheet-input"
+                    type="number"
+                    [attr.aria-label]="row.label + ' base score'"
+                    [value]="row.base ?? ''"
+                    (input)="setBase(row.id, $event)"
+                  />
+                }
+              }
+            </td>
+            <td>
+              <input
+                class="sheet-input"
+                type="number"
+                [attr.aria-label]="row.label + ' species bonus'"
+                [value]="row.speciesBonus ?? ''"
+                (input)="setBonus('speciesBonus', row.id, $event)"
+              />
+            </td>
+            <td>
+              <input
+                class="sheet-input"
+                type="number"
+                [attr.aria-label]="row.label + ' increases'"
+                [value]="row.increases ?? ''"
+                (input)="setBonus('increases', row.id, $event)"
+              />
+            </td>
+            <td class="total" [class.total--high]="(row.total ?? 0) > 20">
+              {{ row.total ?? '—' }}
+              @if (row.differs) {
+                <span class="differs">sheet: {{ row.sheetScore ?? '—' }}</span>
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <div class="actions">
+    @if (speciesKnown()) {
+      <button
+        type="button"
+        class="button button--secondary button--small"
+        (click)="fillSpeciesBonuses()"
+      >
+        Use {{ species() }} bonuses
+      </button>
+    }
+    <button type="button" class="button button--secondary button--small" (click)="applyAll()">
+      Apply all totals
+    </button>
+  </div>
+  <p class="hint">
+    Every change here updates that score on the sheet. A score typed on the sheet itself wins until
+    you change it here again. Scores above 20 need a feature that allows them.
+  </p>
+</details>

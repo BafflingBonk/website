@@ -1,0 +1,298 @@
+<div class="core">
+  <section class="card" aria-labelledby="identity-heading">
+    <h2 id="identity-heading" class="sheet-heading">Character</h2>
+    <div class="identity">
+      <label class="sheet-field identity__name">
+        <span>Character name</span>
+        <input [formField]="sheet().name" autocomplete="off" />
+      </label>
+      <label class="sheet-field">
+        <span>Player</span>
+        <input [formField]="sheet().playerName" autocomplete="off" />
+      </label>
+      <label class="sheet-field">
+        <span>Species</span>
+        <input [formField]="sheet().species" list="cs-species" autocomplete="off" />
+      </label>
+      <label class="sheet-field">
+        <span>Background</span>
+        <input [formField]="sheet().background" list="cs-backgrounds" autocomplete="off" />
+      </label>
+      <label class="sheet-field">
+        <span>Alignment</span>
+        <input [formField]="sheet().alignment" list="cs-alignments" autocomplete="off" />
+      </label>
+      <label class="sheet-field">
+        <span>Experience points</span>
+        <input type="number" [formField]="sheet().experience" />
+      </label>
+    </div>
+
+    <h3 class="sheet-subheading">Classes · level {{ level() }}</h3>
+    @for (entry of sheet().classes; track $index; let i = $index) {
+      <div class="class-row">
+        <label class="sheet-field">
+          <span>Class</span>
+          <input
+            [formField]="entry.name"
+            list="cs-classes"
+            autocomplete="off"
+            (change)="onClassNameChange(i)"
+          />
+        </label>
+        <label class="sheet-field">
+          <span>Subclass</span>
+          <input [formField]="entry.subclass" list="cs-subclasses" autocomplete="off" />
+        </label>
+        <label class="sheet-field">
+          <span>Level</span>
+          <input type="number" [formField]="entry.level" />
+        </label>
+        <label class="sheet-field">
+          <span>Hit Die</span>
+          <select (change)="setHitDie(i, $event)">
+            @for (sides of hitDice; track sides) {
+              <option [value]="sides" [selected]="sides === entry.hitDie().value()">
+                d{{ sides }}
+              </option>
+            }
+          </select>
+        </label>
+        @if (sheet().classes.length > 1) {
+          <button
+            type="button"
+            class="icon-button"
+            [attr.aria-label]="'Remove class ' + (entry.name().value() || i + 1)"
+            (click)="removeClass(i)"
+          >
+            ✕
+          </button>
+        }
+      </div>
+    }
+    <button type="button" class="button button--secondary button--small" (click)="addClass()">
+      Add class
+    </button>
+  </section>
+
+  <app-ability-helper [sheet]="sheet()" />
+
+  <div class="core__grid">
+    <section class="card abilities" aria-labelledby="abilities-heading">
+      <h2 id="abilities-heading" class="sheet-heading">Abilities</h2>
+      <div class="abilities__list">
+        @for (ability of abilities(); track ability.id) {
+          <div class="ability">
+            <label class="ability__label" [for]="'cs-score-' + ability.id">{{
+              ability.label
+            }}</label>
+            <span class="ability__modifier">
+              <span class="visually-hidden">{{ ability.label }} modifier </span
+              >{{ ability.modifier }}
+            </span>
+            <input
+              class="sheet-input ability__score"
+              type="number"
+              [id]="'cs-score-' + ability.id"
+              [formField]="sheet().abilityScores[ability.id]"
+            />
+          </div>
+        }
+      </div>
+    </section>
+
+    <section class="card skills" aria-labelledby="skills-heading">
+      <div class="stat-row">
+        <label class="stat">
+          <span>Proficiency bonus</span>
+          <input
+            class="sheet-input"
+            type="number"
+            title="Calculated from the level. Type a number to set it by hand."
+            [placeholder]="levelProficiencyBonus()"
+            [class.is-override]="sheet().proficiencyBonusOverride().value() !== null"
+            [formField]="sheet().proficiencyBonusOverride"
+          />
+        </label>
+        <label class="check">
+          <input type="checkbox" [formField]="sheet().inspiration" />
+          Inspiration
+        </label>
+      </div>
+
+      <h2 class="sheet-heading">Saving throws</h2>
+      <ul class="mod-list">
+        @for (ability of abilities(); track ability.id) {
+          <li class="mod-row">
+            <input
+              type="checkbox"
+              [attr.aria-label]="ability.label + ' saving throw proficiency'"
+              [formField]="sheet().savingThrows[ability.id].proficient"
+            />
+            <input
+              class="sheet-input mod-input"
+              type="number"
+              title="Calculated. Type a number to set it by hand."
+              [attr.aria-label]="ability.label + ' saving throw'"
+              [placeholder]="ability.save"
+              [class.is-override]="ability.saveOverridden"
+              [formField]="sheet().savingThrows[ability.id].override"
+            />
+            <span>{{ ability.label }}</span>
+          </li>
+        }
+      </ul>
+
+      <h2 id="skills-heading" class="sheet-heading">Skills</h2>
+      <ul class="mod-list">
+        @for (skill of skills(); track skill.id) {
+          <li class="mod-row">
+            <button
+              type="button"
+              class="prof-toggle"
+              [attr.data-proficiency]="skill.proficiency"
+              [attr.aria-label]="
+                skill.label + ': ' + skill.proficiencyLabel + '. Change proficiency.'
+              "
+              [title]="skill.proficiencyLabel"
+              (click)="cycleProficiency(skill.id)"
+            ></button>
+            <input
+              class="sheet-input mod-input"
+              type="number"
+              title="Calculated. Type a number to set it by hand."
+              [attr.aria-label]="skill.label"
+              [placeholder]="skill.calculated"
+              [class.is-override]="skill.overridden"
+              [formField]="sheet().skills[skill.id].override"
+            />
+            <span>
+              {{ skill.label }} <span class="mod-row__ability">{{ skill.short }}</span>
+            </span>
+          </li>
+        }
+      </ul>
+      <p class="hint">Click the circle: proficient, then expertise, then none.</p>
+      <label class="check">
+        <input type="checkbox" [formField]="sheet().jackOfAllTrades" />
+        Jack of All Trades
+      </label>
+
+      <h2 class="sheet-heading">Passive scores</h2>
+      <ul class="passives">
+        @for (passive of passives(); track passive.id) {
+          <li>
+            <span class="passives__value">{{ passive.value }}</span> {{ passive.label }}
+          </li>
+        }
+      </ul>
+    </section>
+
+    <section class="card combat" aria-labelledby="combat-heading">
+      <h2 id="combat-heading" class="sheet-heading">Combat</h2>
+      <div class="stat-row">
+        <label class="stat">
+          <span>Armor Class</span>
+          <input class="sheet-input" type="number" [formField]="sheet().combat.armorClass" />
+        </label>
+        <label class="stat">
+          <span>Initiative</span>
+          <input
+            class="sheet-input"
+            type="number"
+            title="Calculated. Type a number to set it by hand."
+            [placeholder]="initiative()"
+            [class.is-override]="sheet().combat.initiativeOverride().value() !== null"
+            [formField]="sheet().combat.initiativeOverride"
+          />
+        </label>
+        <label class="stat">
+          <span>Speed</span>
+          <input class="sheet-input" autocomplete="off" [formField]="sheet().combat.speed" />
+        </label>
+      </div>
+
+      <h3 class="sheet-subheading">Hit points</h3>
+      <div class="stat-row">
+        <label class="stat">
+          <span>Maximum</span>
+          <input class="sheet-input" type="number" [formField]="sheet().combat.hitPointsMax" />
+        </label>
+        <label class="stat">
+          <span>Current</span>
+          <input class="sheet-input" type="number" [formField]="sheet().combat.hitPointsCurrent" />
+        </label>
+        <label class="stat">
+          <span>Temporary</span>
+          <input
+            class="sheet-input"
+            type="number"
+            [formField]="sheet().combat.hitPointsTemporary"
+          />
+        </label>
+      </div>
+
+      <h3 class="sheet-subheading">Hit Dice</h3>
+      <div class="stat-row">
+        <div class="stat">
+          <span>Total</span>
+          <output class="stat__value">{{ hitDiceTotal() }}</output>
+        </div>
+        <label class="stat">
+          <span>Spent</span>
+          <input class="sheet-input" type="number" [formField]="sheet().combat.hitDiceSpent" />
+        </label>
+      </div>
+
+      <h3 class="sheet-subheading">Death saves</h3>
+      <div class="death-saves">
+        <fieldset>
+          <legend>Successes</legend>
+          @for (slot of deathSaveSlots; track slot) {
+            <input
+              type="checkbox"
+              [attr.aria-label]="'Success ' + (slot + 1)"
+              [formField]="sheet().combat.deathSaveSuccesses[slot]"
+            />
+          }
+        </fieldset>
+        <fieldset>
+          <legend>Failures</legend>
+          @for (slot of deathSaveSlots; track slot) {
+            <input
+              type="checkbox"
+              [attr.aria-label]="'Failure ' + (slot + 1)"
+              [formField]="sheet().combat.deathSaveFailures[slot]"
+            />
+          }
+        </fieldset>
+      </div>
+    </section>
+  </div>
+</div>
+
+<datalist id="cs-species">
+  @for (option of speciesOptions; track option) {
+    <option [value]="option"></option>
+  }
+</datalist>
+<datalist id="cs-backgrounds">
+  @for (option of backgroundOptions; track option) {
+    <option [value]="option"></option>
+  }
+</datalist>
+<datalist id="cs-alignments">
+  @for (option of alignmentOptions; track option) {
+    <option [value]="option"></option>
+  }
+</datalist>
+<datalist id="cs-classes">
+  @for (option of classOptions; track option.name) {
+    <option [value]="option.name"></option>
+  }
+</datalist>
+<datalist id="cs-subclasses">
+  @for (option of classOptions; track option.name) {
+    <option [value]="option.subclass">{{ option.name }}</option>
+  }
+</datalist>

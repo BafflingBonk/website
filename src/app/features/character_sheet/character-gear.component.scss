@@ -1,0 +1,105 @@
+@use 'abstracts/variables' as v;
+@use 'abstracts/mixins' as m;
+
+.gear {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-areas:
+    'attacks attacks'
+    'features equipment'
+    'features magic'
+    'features proficiencies';
+  gap: v.$space-5;
+  align-items: start;
+
+  @include m.respond(md) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'attacks' 'features' 'equipment' 'magic' 'proficiencies';
+  }
+}
+
+.gear__attacks {
+  grid-area: attacks;
+}
+
+.gear__features {
+  grid-area: features;
+}
+
+.gear__proficiencies {
+  grid-area: proficiencies;
+}
+
+.gear__equipment {
+  grid-area: equipment;
+}
+
+.gear__magic {
+  grid-area: magic;
+}
+
+.attack-row {
+  grid-template-columns: 2fr 1fr 2fr 2fr 2.25rem;
+}
+
+.item-row {
+  grid-template-columns: 3.5rem 3fr 4.5rem 2fr 2.25rem;
+}
+
+.feature-row,
+.magic-row {
+  display: grid;
+  grid-template-columns: 2fr 1.5fr 3.5rem 3.5rem 1.5fr 2.25rem;
+  gap: v.$space-3;
+  align-items: end;
+  margin-bottom: v.$space-3;
+
+  @include m.respond(sm) {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.magic-row {
+  grid-template-columns: 3fr 4.5rem 3.5rem 2fr 2.25rem;
+}
+
+.magic-attuned {
+  margin-top: v.$space-2;
+}
+
+.attack-row,
+.item-row,
+.magic-row {
+  @include m.respond(sm) {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.proficiencies {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: v.$space-4;
+}
+
+.coins {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  margin-bottom: v.$space-4;
+
+  .stat .sheet-input {
+    font-size: 1.4rem;
+  }
+}
+
+.weight {
+  margin-top: v.$space-4;
+  color: var(--muted);
+  font-size: v.$font-size-sm;
+
+  strong {
+    color: var(--text);
+  }
+}
+
+.weight--over strong {
+  color: var(--danger);
+}

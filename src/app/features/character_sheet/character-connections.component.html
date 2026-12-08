@@ -1,0 +1,168 @@
+@let social = sheet().social;
+
+<section class="card" aria-labelledby="connections-heading">
+  <h2 id="connections-heading" class="sheet-heading">Connections</h2>
+  <p class="hint">The people who matter to your character, and where they stand.</p>
+  <div class="connections">
+    @for (person of social.connections; track $index; let i = $index) {
+      @let id = person.id().value();
+      @let attitude = person.attitude().value();
+      <article class="connection" [attr.data-attitude]="attitude">
+        <div class="connection__head">
+          <label class="sheet-field">
+            <span>Name</span>
+            <input [formField]="person.name" autocomplete="off" />
+          </label>
+          <button
+            type="button"
+            class="icon-button"
+            [attr.aria-label]="'Remove connection ' + (person.name().value() || i + 1)"
+            (click)="remove('connections', i)"
+          >
+            ✕
+          </button>
+        </div>
+        <div class="pair">
+          <label class="sheet-field">
+            <span>Who they are</span>
+            <input [formField]="person.role" autocomplete="off" />
+          </label>
+          <label class="sheet-field">
+            <span>Kind</span>
+            <input [formField]="person.kind" list="cs-connection-kinds" autocomplete="off" />
+          </label>
+        </div>
+
+        <fieldset class="attitude">
+          <legend>How they feel about me</legend>
+          <div class="attitude__scale">
+            @for (option of attitudes; track option.id) {
+              <label class="attitude__option" [attr.data-attitude]="option.id">
+                <input
+                  type="radio"
+                  [name]="'cs-attitude-' + id"
+                  [checked]="attitude === option.id"
+                  (change)="setAttitude(i, option.id)"
+                />
+                <span>{{ option.label }}</span>
+              </label>
+            }
+          </div>
+        </fieldset>
+
+        <div class="pair">
+          <label class="sheet-field">
+            <span>Status</span>
+            <select [formField]="person.status">
+              @for (option of statuses; track option.id) {
+                <option [value]="option.id">{{ option.label }}</option>
+              }
+            </select>
+          </label>
+          <label class="sheet-field">
+            <span>Last seen</span>
+            <input [formField]="person.lastSeen" autocomplete="off" />
+          </label>
+        </div>
+        <label class="sheet-field">
+          <span>What they want from me</span>
+          <input [formField]="person.wants" autocomplete="off" />
+        </label>
+        <label class="sheet-field">
+          <span>Owed</span>
+          <input
+            [formField]="person.owed"
+            placeholder="Who owes whom, and what"
+            autocomplete="off"
+          />
+        </label>
+        <label class="sheet-field">
+          <span>Notes</span>
+          <textarea rows="2" [formField]="person.notes"></textarea>
+        </label>
+      </article>
+    }
+  </div>
+  <button type="button" class="button button--secondary button--small" (click)="add('connections')">
+    Add connection
+  </button>
+</section>
+
+<section class="card" aria-labelledby="party-heading">
+  <h2 id="party-heading" class="sheet-heading">The party</h2>
+  <p class="hint">One line per fellow player character. Bonds inside the party drive play most.</p>
+  @for (bond of social.partyBonds; track $index; let i = $index) {
+    <div class="entry-row party-row">
+      <label class="sheet-field">
+        <span>Character</span>
+        <input [formField]="bond.name" autocomplete="off" />
+      </label>
+      <label class="sheet-field">
+        <span>Our bond</span>
+        <input
+          [formField]="bond.bond"
+          placeholder="Why I'd die for them, or why I don't trust them"
+          autocomplete="off"
+        />
+      </label>
+      <button
+        type="button"
+        class="icon-button"
+        [attr.aria-label]="'Remove party member ' + (bond.name().value() || i + 1)"
+        (click)="remove('partyBonds', i)"
+      >
+        ✕
+      </button>
+    </div>
+  }
+  <button type="button" class="button button--secondary button--small" (click)="add('partyBonds')">
+    Add party member
+  </button>
+</section>
+
+<section class="card" aria-labelledby="factions-heading">
+  <h2 id="factions-heading" class="sheet-heading">Factions & reputation</h2>
+  @for (faction of social.factions; track $index; let i = $index) {
+    <div class="entry-row faction-row">
+      <label class="sheet-field">
+        <span>Group</span>
+        <input [formField]="faction.name" autocomplete="off" />
+      </label>
+      <label class="sheet-field">
+        <span>Rank or title</span>
+        <input [formField]="faction.rank" autocomplete="off" />
+      </label>
+      <label class="sheet-field">
+        <span>Standing</span>
+        <select [formField]="faction.attitude">
+          @for (option of attitudes; track option.id) {
+            <option [value]="option.id">{{ option.label }}</option>
+          }
+        </select>
+      </label>
+      <label class="sheet-field">
+        <span>What they think of me</span>
+        <input [formField]="faction.opinion" autocomplete="off" />
+      </label>
+      <button
+        type="button"
+        class="icon-button"
+        [attr.aria-label]="'Remove faction ' + (faction.name().value() || i + 1)"
+        (click)="remove('factions', i)"
+      >
+        ✕
+      </button>
+    </div>
+  } @empty {
+    <p class="hint">Guilds, temples, gangs, noble houses: anyone who keeps track of you.</p>
+  }
+  <button type="button" class="button button--secondary button--small" (click)="add('factions')">
+    Add faction
+  </button>
+</section>
+
+<datalist id="cs-connection-kinds">
+  @for (kind of kinds; track kind) {
+    <option [value]="kind"></option>
+  }
+</datalist>

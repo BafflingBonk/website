@@ -1,0 +1,166 @@
+@let casting = sheet().spellcasting;
+
+<section class="card" aria-labelledby="spellcasting-heading">
+  <h2 id="spellcasting-heading" class="sheet-heading">Spellcasting</h2>
+  <label class="check">
+    <input type="checkbox" [formField]="casting.enabled" />
+    This character casts spells
+  </label>
+
+  @if (casting.enabled().value()) {
+    <div class="stat-row casting-stats">
+      <label class="sheet-field">
+        <span>Class</span>
+        <input [formField]="casting.className" list="cs-classes-spells" autocomplete="off" />
+      </label>
+      <label class="sheet-field">
+        <span>Ability</span>
+        <select [formField]="casting.ability">
+          <option value="">Choose…</option>
+          @for (ability of abilities; track ability.id) {
+            <option [value]="ability.id">{{ ability.label }}</option>
+          }
+        </select>
+      </label>
+      <label class="stat">
+        <span>Save DC</span>
+        <input
+          class="sheet-input"
+          type="number"
+          title="8 + proficiency + ability modifier. Type a number to set it by hand."
+          [placeholder]="saveDc()"
+          [class.is-override]="casting.saveDcOverride().value() !== null"
+          [formField]="casting.saveDcOverride"
+        />
+      </label>
+      <label class="stat">
+        <span>Attack bonus</span>
+        <input
+          class="sheet-input"
+          type="number"
+          title="Proficiency + ability modifier. Type a number to set it by hand."
+          [placeholder]="attackBonus()"
+          [class.is-override]="casting.attackBonusOverride().value() !== null"
+          [formField]="casting.attackBonusOverride"
+        />
+      </label>
+    </div>
+
+    <h3 class="sheet-subheading">Spell slots</h3>
+    <div class="slots">
+      @for (level of slotLevels; track level) {
+        <div class="slot">
+          <span class="slot__level">{{ level }}</span>
+          <input
+            class="sheet-input"
+            type="number"
+            placeholder="0"
+            [attr.aria-label]="'Level ' + level + ' slots'"
+            [formField]="casting.slots[level - 1].max"
+          />
+          <input
+            class="sheet-input"
+            type="number"
+            placeholder="0"
+            [attr.aria-label]="'Level ' + level + ' slots used'"
+            [formField]="casting.slots[level - 1].used"
+          />
+        </div>
+      }
+    </div>
+    <p class="hint">Per level: slots on top, used below. A level shows up once it has slots.</p>
+  } @else {
+    <p class="hint">Tick the box if the character has spells; otherwise this page stays empty.</p>
+  }
+</section>
+
+@if (casting.enabled().value()) {
+  @for (group of groups(); track group.level) {
+    <section class="card spell-group" [attr.aria-label]="group.label">
+      <h2 class="sheet-heading">{{ group.label }}</h2>
+      @for (index of group.spellIndexes; track index) {
+        @let spell = casting.spells[index];
+        <div class="entry-card">
+          <div class="spell-row">
+            <label class="sheet-field">
+              <span>Spell</span>
+              <input [formField]="spell.name" autocomplete="off" />
+            </label>
+            <label class="sheet-field">
+              <span>Level</span>
+              <select (change)="setSpellLevel(index, $event)">
+                @for (option of spellLevels; track option.level) {
+                  <option
+                    [value]="option.level"
+                    [selected]="option.level === spell.spellLevel().value()"
+                  >
+                    {{ option.level === 0 ? 'Cantrip' : option.level }}
+                  </option>
+                }
+              </select>
+            </label>
+            <button
+              type="button"
+              class="icon-button"
+              [attr.aria-label]="'Remove spell ' + (spell.name().value() || index + 1)"
+              (click)="removeSpell(index)"
+            >
+              ✕
+            </button>
+          </div>
+          <div class="spell-details">
+            <label class="sheet-field">
+              <span>Casting time</span>
+              <input [formField]="spell.castingTime" autocomplete="off" />
+            </label>
+            <label class="sheet-field">
+              <span>Range</span>
+              <input [formField]="spell.range" autocomplete="off" />
+            </label>
+            <label class="sheet-field">
+              <span>Components</span>
+              <input [formField]="spell.components" autocomplete="off" />
+            </label>
+            <label class="sheet-field">
+              <span>Duration</span>
+              <input [formField]="spell.duration" autocomplete="off" />
+            </label>
+          </div>
+          <label class="sheet-field">
+            <span>Notes</span>
+            <textarea rows="2" [formField]="spell.notes"></textarea>
+          </label>
+          <div class="spell-flags">
+            @if (group.level > 0) {
+              <label class="check">
+                <input type="checkbox" [formField]="spell.prepared" />
+                Prepared
+              </label>
+            }
+            <label class="check">
+              <input type="checkbox" [formField]="spell.ritual" />
+              Ritual
+            </label>
+            <label class="check">
+              <input type="checkbox" [formField]="spell.concentration" />
+              Concentration
+            </label>
+          </div>
+        </div>
+      }
+      <button
+        type="button"
+        class="button button--secondary button--small"
+        (click)="addSpell(group.level)"
+      >
+        Add {{ group.level === 0 ? 'cantrip' : 'spell' }}
+      </button>
+    </section>
+  }
+}
+
+<datalist id="cs-classes-spells">
+  @for (option of casterClasses; track option) {
+    <option [value]="option"></option>
+  }
+</datalist>

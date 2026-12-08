@@ -1,0 +1,219 @@
+<div class="gear">
+  <section class="card gear__attacks" aria-labelledby="attacks-heading">
+    <h2 id="attacks-heading" class="sheet-heading">Attacks</h2>
+    @for (attack of sheet().attacks; track $index; let i = $index) {
+      <div class="entry-row attack-row">
+        <label class="sheet-field">
+          <span>Name</span>
+          <input [formField]="attack.name" autocomplete="off" />
+        </label>
+        <label class="sheet-field">
+          <span>Bonus / DC</span>
+          <input [formField]="attack.bonus" autocomplete="off" />
+        </label>
+        <label class="sheet-field">
+          <span>Damage & type</span>
+          <input [formField]="attack.damage" autocomplete="off" />
+        </label>
+        <label class="sheet-field">
+          <span>Notes</span>
+          <input [formField]="attack.notes" autocomplete="off" />
+        </label>
+        <button
+          type="button"
+          class="icon-button"
+          [attr.aria-label]="'Remove attack ' + (attack.name().value() || i + 1)"
+          (click)="remove('attacks', i)"
+        >
+          ✕
+        </button>
+      </div>
+    } @empty {
+      <p class="hint">Weapons, cantrips and anything else you attack with.</p>
+    }
+    <button type="button" class="button button--secondary button--small" (click)="add('attacks')">
+      Add attack
+    </button>
+  </section>
+
+  <section class="card gear__features" aria-labelledby="features-heading">
+    <h2 id="features-heading" class="sheet-heading">Features & traits</h2>
+    @for (feature of sheet().features; track $index; let i = $index) {
+      <div class="entry-card">
+        <div class="feature-row">
+          <label class="sheet-field">
+            <span>Name</span>
+            <input [formField]="feature.name" autocomplete="off" />
+          </label>
+          <label class="sheet-field">
+            <span>From</span>
+            <input [formField]="feature.source" autocomplete="off" />
+          </label>
+          <label class="sheet-field">
+            <span>Uses</span>
+            <input type="number" [formField]="feature.usesMax" />
+          </label>
+          <label class="sheet-field">
+            <span>Used</span>
+            <input type="number" [formField]="feature.usesSpent" />
+          </label>
+          <label class="sheet-field">
+            <span>Recharge</span>
+            <input [formField]="feature.recharge" list="cs-recharge" autocomplete="off" />
+          </label>
+          <button
+            type="button"
+            class="icon-button"
+            [attr.aria-label]="'Remove feature ' + (feature.name().value() || i + 1)"
+            (click)="remove('features', i)"
+          >
+            ✕
+          </button>
+        </div>
+        <label class="sheet-field">
+          <span>What it does</span>
+          <textarea rows="2" [formField]="feature.description"></textarea>
+        </label>
+      </div>
+    } @empty {
+      <p class="hint">Class features, species traits, feats and the like, in your own words.</p>
+    }
+    <button type="button" class="button button--secondary button--small" (click)="add('features')">
+      Add feature
+    </button>
+  </section>
+
+  <section class="card gear__magic" aria-labelledby="magic-heading">
+    <h2 id="magic-heading" class="sheet-heading">Magic items</h2>
+    @for (item of sheet().magicItems; track $index; let i = $index) {
+      <div class="entry-card">
+        <div class="magic-row">
+          <label class="sheet-field">
+            <span>Name</span>
+            <input [formField]="item.name" autocomplete="off" />
+          </label>
+          <label class="sheet-field">
+            <span>Charges</span>
+            <input type="number" [formField]="item.chargesMax" />
+          </label>
+          <label class="sheet-field">
+            <span>Used</span>
+            <input type="number" [formField]="item.chargesUsed" />
+          </label>
+          <label class="sheet-field">
+            <span>Recharge</span>
+            <input [formField]="item.recharge" list="cs-recharge" autocomplete="off" />
+          </label>
+          <button
+            type="button"
+            class="icon-button"
+            [attr.aria-label]="'Remove magic item ' + (item.name().value() || i + 1)"
+            (click)="remove('magicItems', i)"
+          >
+            ✕
+          </button>
+        </div>
+        <label class="sheet-field">
+          <span>What it does</span>
+          <textarea rows="2" [formField]="item.description"></textarea>
+        </label>
+        <label class="check magic-attuned">
+          <input type="checkbox" [formField]="item.attuned" />
+          Attuned
+        </label>
+      </div>
+    } @empty {
+      <p class="hint">Wands, rings, potions: write them down so they don't get forgotten.</p>
+    }
+    <button
+      type="button"
+      class="button button--secondary button--small"
+      (click)="add('magicItems')"
+    >
+      Add magic item
+    </button>
+    <p class="weight" [class.weight--over]="attuned() > attunementLimit">
+      Attuned to <strong>{{ attuned() }}</strong> of {{ attunementLimit }} items
+    </p>
+  </section>
+
+  <section class="card gear__proficiencies" aria-labelledby="proficiencies-heading">
+    <h2 id="proficiencies-heading" class="sheet-heading">Proficiencies & languages</h2>
+    <div class="proficiencies">
+      <label class="sheet-field">
+        <span>Armor</span>
+        <textarea rows="2" [formField]="sheet().proficiencies.armor"></textarea>
+      </label>
+      <label class="sheet-field">
+        <span>Weapons</span>
+        <textarea rows="2" [formField]="sheet().proficiencies.weapons"></textarea>
+      </label>
+      <label class="sheet-field">
+        <span>Tools</span>
+        <textarea rows="2" [formField]="sheet().proficiencies.tools"></textarea>
+      </label>
+      <label class="sheet-field">
+        <span>Languages</span>
+        <textarea rows="2" [formField]="sheet().proficiencies.languages"></textarea>
+      </label>
+    </div>
+  </section>
+
+  <section class="card gear__equipment" aria-labelledby="equipment-heading">
+    <h2 id="equipment-heading" class="sheet-heading">Equipment</h2>
+    <div class="stat-row coins">
+      @for (coin of coinTypes; track coin.id) {
+        <label class="stat">
+          <span [title]="coin.label">{{ coin.id }}</span>
+          <input
+            class="sheet-input"
+            type="number"
+            [attr.aria-label]="coin.label + ' pieces'"
+            [formField]="sheet().coins[coin.id]"
+          />
+        </label>
+      }
+    </div>
+
+    @for (item of sheet().equipment; track $index; let i = $index) {
+      <div class="entry-row item-row">
+        <label class="sheet-field">
+          <span>Qty</span>
+          <input type="number" [formField]="item.quantity" />
+        </label>
+        <label class="sheet-field">
+          <span>Item</span>
+          <input [formField]="item.name" autocomplete="off" />
+        </label>
+        <label class="sheet-field">
+          <span>lb each</span>
+          <input type="number" step="0.25" [formField]="item.weight" />
+        </label>
+        <label class="sheet-field">
+          <span>Notes</span>
+          <input [formField]="item.notes" autocomplete="off" />
+        </label>
+        <button
+          type="button"
+          class="icon-button"
+          [attr.aria-label]="'Remove item ' + (item.name().value() || i + 1)"
+          (click)="remove('equipment', i)"
+        >
+          ✕
+        </button>
+      </div>
+    }
+    <button type="button" class="button button--secondary button--small" (click)="add('equipment')">
+      Add item
+    </button>
+    <p class="weight" [class.weight--over]="carried() > capacity()">
+      Carrying <strong>{{ carried() }} lb</strong> of {{ capacity() }} lb (Strength × 15)
+    </p>
+  </section>
+</div>
+
+<datalist id="cs-recharge">
+  @for (option of rechargeOptions; track option) {
+    <option [value]="option"></option>
+  }
+</datalist>

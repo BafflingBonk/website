@@ -33,6 +33,14 @@ export const routes: Routes = [
       import('./features/block_game/block-game.component').then((m) => m.BlockGameComponent),
   },
   {
+    path: 'character-sheet',
+    title: `Character Sheet · ${SITE_NAME}`,
+    loadComponent: () =>
+      import('./features/character_sheet/character-sheet.component').then(
+        (m) => m.CharacterSheetComponent,
+      ),
+  },
+  {
     path: 'about',
     title: `About · ${SITE_NAME}`,
     loadComponent: () => import('./features/about/about.component').then((m) => m.AboutComponent),

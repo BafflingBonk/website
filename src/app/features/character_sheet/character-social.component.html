@@ -1,0 +1,222 @@
+@let social = sheet().social;
+
+<section class="card" aria-labelledby="playing-heading">
+  <h2 id="playing-heading" class="sheet-heading">Playing them</h2>
+  <div class="look">
+    @for (prompt of look; track prompt.key) {
+      <label class="sheet-field" [class.look__wide]="prompt.key === 'look'">
+        <span>{{ prompt.label }}</span>
+        <input
+          [formField]="social[prompt.key]"
+          [placeholder]="prompt.placeholder"
+          autocomplete="off"
+        />
+      </label>
+    }
+  </div>
+
+  <h3 class="sheet-subheading">What drives them</h3>
+  <div class="prompts">
+    @for (prompt of drives; track prompt.key) {
+      <label class="sheet-field">
+        <span>{{ prompt.label }}</span>
+        <textarea
+          rows="2"
+          [formField]="social[prompt.key]"
+          [placeholder]="prompt.placeholder"
+        ></textarea>
+      </label>
+    }
+  </div>
+
+  <details class="classic">
+    <summary>Personality traits, ideals, bonds & flaws</summary>
+    <div class="prompts">
+      @for (prompt of classic; track prompt.key) {
+        <label class="sheet-field">
+          <span>{{ prompt.label }}</span>
+          <textarea rows="2" [formField]="social[prompt.key]"></textarea>
+        </label>
+      }
+    </div>
+  </details>
+</section>
+
+<app-character-connections [sheet]="sheet()" />
+
+<section class="card" aria-labelledby="backstory-heading">
+  <h2 id="backstory-heading" class="sheet-heading">Backstory</h2>
+  <div class="prompts">
+    @for (prompt of backstory; track prompt.key) {
+      <label class="sheet-field">
+        <span>{{ prompt.label }}</span>
+        <textarea
+          rows="3"
+          [formField]="social[prompt.key]"
+          [placeholder]="prompt.placeholder"
+        ></textarea>
+      </label>
+    }
+  </div>
+</section>
+
+<section class="card" aria-labelledby="dm-heading">
+  <h2 id="dm-heading" class="sheet-heading">For the DM</h2>
+
+  <h3 class="sheet-subheading">Hooks I’d like to see used</h3>
+  <div class="hooks">
+    @for (slot of hookSlots; track slot) {
+      <input
+        class="sheet-input"
+        autocomplete="off"
+        [attr.aria-label]="'Hook ' + (slot + 1)"
+        [placeholder]="'Hook ' + (slot + 1)"
+        [formField]="social.hooks[slot]"
+      />
+    }
+  </div>
+
+  <h3 class="sheet-subheading">Secrets</h3>
+  @for (secret of social.secrets; track $index; let i = $index) {
+    @let knownBy = secret.knownBy().value();
+    <div class="entry-card">
+      <div class="secret-row">
+        <label class="sheet-field">
+          <span>Secret</span>
+          <textarea rows="2" [formField]="secret.text"></textarea>
+        </label>
+        <button
+          type="button"
+          class="icon-button"
+          [attr.aria-label]="'Remove secret ' + (i + 1)"
+          (click)="remove('secrets', i)"
+        >
+          ✕
+        </button>
+      </div>
+      <fieldset class="known-by">
+        <legend>Who knows</legend>
+        @for (person of people(); track person.id) {
+          <label class="check">
+            <input
+              type="checkbox"
+              [checked]="knownBy.includes(person.id)"
+              (change)="toggleKnownBy(i, person.id)"
+            />
+            {{ person.name }}
+          </label>
+        } @empty {
+          <span class="hint">Add party members or connections to mark who knows.</span>
+        }
+      </fieldset>
+    </div>
+  }
+  <button type="button" class="button button--secondary button--small" (click)="add('secrets')">
+    Add secret
+  </button>
+
+  <label class="sheet-field avoid">
+    <span>Please avoid</span>
+    <textarea
+      rows="2"
+      placeholder="Topics or scenes you'd rather not have at the table"
+      [formField]="social.avoid"
+    ></textarea>
+  </label>
+</section>
+
+<section class="card" aria-labelledby="arc-heading">
+  <h2 id="arc-heading" class="sheet-heading">Where the story is going</h2>
+
+  <h3 class="sheet-subheading">Goals</h3>
+  @for (goal of social.goals; track $index; let i = $index) {
+    <div class="entry-row goal-row" [class.goal-row--done]="goal.done().value()">
+      <label class="check">
+        <input type="checkbox" [formField]="goal.done" />
+        <span class="visually-hidden">Done</span>
+      </label>
+      <input
+        class="sheet-input goal-row__text"
+        autocomplete="off"
+        [attr.aria-label]="'Goal ' + (i + 1)"
+        [formField]="goal.text"
+      />
+      <label class="check">
+        <input type="checkbox" [formField]="goal.longTerm" />
+        Long-term
+      </label>
+      <button
+        type="button"
+        class="icon-button"
+        [attr.aria-label]="'Remove goal ' + (i + 1)"
+        (click)="remove('goals', i)"
+      >
+        ✕
+      </button>
+    </div>
+  }
+  <button type="button" class="button button--secondary button--small" (click)="add('goals')">
+    Add goal
+  </button>
+
+  <h3 class="sheet-subheading">Debts & favours</h3>
+  @for (debt of social.debts; track $index; let i = $index) {
+    <div class="entry-row debt-row" [class.debt-row--settled]="debt.settled().value()">
+      <label class="sheet-field">
+        <span>Direction</span>
+        <select [formField]="debt.direction">
+          <option value="iOwe">I owe</option>
+          <option value="theyOwe">Owed to me</option>
+        </select>
+      </label>
+      <label class="sheet-field">
+        <span>Who</span>
+        <input [formField]="debt.who" autocomplete="off" />
+      </label>
+      <label class="sheet-field">
+        <span>What</span>
+        <input [formField]="debt.what" autocomplete="off" />
+      </label>
+      <label class="check">
+        <input type="checkbox" [formField]="debt.settled" />
+        Settled
+      </label>
+      <button
+        type="button"
+        class="icon-button"
+        [attr.aria-label]="'Remove debt ' + (debt.who().value() || i + 1)"
+        (click)="remove('debts', i)"
+      >
+        ✕
+      </button>
+    </div>
+  }
+  <button type="button" class="button button--secondary button--small" (click)="add('debts')">
+    Add debt or favour
+  </button>
+
+  <h3 class="sheet-subheading">How they've changed</h3>
+  @for (entry of social.arc; track $index; let i = $index) {
+    <div class="entry-row arc-row">
+      <label class="sheet-field">
+        <span>When</span>
+        <input [formField]="entry.when" placeholder="Session 4, level 3, …" autocomplete="off" />
+      </label>
+      <label class="sheet-field">
+        <span>What changed</span>
+        <input [formField]="entry.change" autocomplete="off" />
+      </label>
+      <button
+        type="button"
+        class="icon-button"
+        [attr.aria-label]="'Remove change ' + (i + 1)"
+        (click)="remove('arc', i)"
+      >
+        ✕
+      </button>
+    </div>
+  }
+  <button type="button" class="button button--secondary button--small" (click)="add('arc')">
+    Add change
+  </button>
+</section>

@@ -23,6 +23,15 @@ export const PROJECTS: Project[] = [
     links: [{ label: 'Play it', url: '/block-game' }],
   },
   {
+    id: 'character-sheet',
+    title: 'Character Sheet',
+    summary:
+      'A fillable character sheet for fifth-edition fantasy roleplaying. It works out the numbers, has a real page for connections and backstory, and downloads as a PDF that opens here again for editing.',
+    status: 'released',
+    tags: ['Angular', 'Signal forms', 'pdf-lib'],
+    links: [{ label: 'Open the sheet', url: '/character-sheet' }],
+  },
+  {
     id: 'website',
     title: 'This website',
     summary:'Playground and portfolio, built with Angular and SCSS as a lazy-loaded single-page application.',

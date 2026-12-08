@@ -1,0 +1,155 @@
+@use 'abstracts/variables' as v;
+@use 'abstracts/mixins' as m;
+
+.core {
+  @include m.flex-column;
+  gap: v.$space-5;
+}
+
+.identity {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: v.$space-4;
+}
+
+.identity__name {
+  grid-column: span 2;
+
+  input {
+    font-size: v.$font-size-lg;
+    font-weight: 600;
+  }
+
+  @include m.respond(sm) {
+    grid-column: auto;
+  }
+}
+
+.class-row {
+  display: grid;
+  grid-template-columns: 2fr 2fr 5rem 5.5rem 2.25rem;
+  gap: v.$space-3;
+  align-items: end;
+  margin-bottom: v.$space-3;
+
+  @include m.respond(sm) {
+    grid-template-columns: 1fr 1fr;
+    padding-bottom: v.$space-3;
+    border-bottom: 1px solid var(--border);
+  }
+}
+
+.core__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr) minmax(0, 1fr);
+  grid-template-areas: 'abilities skills combat';
+  gap: v.$space-5;
+  align-items: start;
+
+  @include m.respond(lg) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas:
+      'abilities skills'
+      'combat skills';
+  }
+
+  @include m.respond(sm) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'abilities' 'combat' 'skills';
+  }
+}
+
+.abilities {
+  grid-area: abilities;
+}
+
+.skills {
+  grid-area: skills;
+}
+
+.combat {
+  grid-area: combat;
+}
+
+.abilities__list {
+  display: grid;
+  gap: v.$space-3;
+
+  @include m.respond(lg) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.ability {
+  display: grid;
+  grid-template-columns: 1fr 4rem;
+  grid-template-areas:
+    'label label'
+    'modifier score';
+  gap: v.$space-1 v.$space-3;
+  align-items: center;
+  padding: v.$space-3;
+  border: 1px solid var(--border);
+  border-radius: v.$radius-md;
+  background: var(--surface-raised);
+}
+
+.ability__label {
+  grid-area: label;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.ability__modifier {
+  grid-area: modifier;
+  font-family: v.$font-family-terminal;
+  font-size: 2.5rem;
+  line-height: 1;
+}
+
+.ability__score {
+  grid-area: score;
+  text-align: center;
+}
+
+.skills .stat-row {
+  margin-bottom: v.$space-2;
+}
+
+.passives {
+  @include m.flex-column;
+  gap: v.$space-1;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.passives__value {
+  display: inline-block;
+  min-width: 2.5rem;
+  font-family: v.$font-family-terminal;
+  font-size: 1.5rem;
+}
+
+.death-saves {
+  display: flex;
+  flex-wrap: wrap;
+  gap: v.$space-5;
+
+  fieldset {
+    display: flex;
+    gap: v.$space-2;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  legend {
+    margin-bottom: v.$space-2;
+    color: var(--muted);
+    font-size: 0.75rem;
+  }
+}

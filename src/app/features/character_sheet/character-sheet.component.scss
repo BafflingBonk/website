@@ -1,0 +1,84 @@
+@use 'abstracts/variables' as v;
+@use 'abstracts/mixins' as m;
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: v.$space-3;
+  margin-bottom: v.$space-5;
+}
+
+.attribution {
+  max-width: 80ch;
+  margin-top: v.$space-6;
+  color: var(--muted);
+  font-size: v.$font-size-sm;
+}
+
+.tabs {
+  display: flex;
+  gap: v.$space-1;
+  margin-bottom: v.$space-5;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--border);
+}
+
+.tab {
+  flex: none;
+  padding: v.$space-3 v.$space-4;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--text);
+  }
+
+  &[aria-selected='true'] {
+    border-bottom-color: var(--link);
+    color: var(--text);
+  }
+}
+
+.notes {
+  min-height: 16em;
+}
+
+.paper {
+  width: auto;
+}
+
+// The file input is invisible; its label looks like a button and shows the focus.
+.file-button {
+  position: relative;
+
+  input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  &:has(input:focus-visible) {
+    @include m.focus-ring;
+  }
+}
+
+.file-button--busy {
+  opacity: 0.5;
+}
+
+.status {
+  min-height: 1.5em;
+  margin: -#{v.$space-3} 0 v.$space-3;
+  color: var(--muted);
+  font-size: v.$font-size-sm;
+}
+
+.status--error {
+  color: var(--danger);
+}

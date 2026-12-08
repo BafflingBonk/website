@@ -1,0 +1,222 @@
+@use '../abstracts/variables' as v;
+@use '../abstracts/mixins' as m;
+
+// Form controls of the character sheet. Global because every section of the sheet uses them and
+// component stylesheets are capped at 4 kB.
+
+.sheet-heading {
+  margin-bottom: v.$space-3;
+  color: var(--accent);
+  font-size: v.$font-size-sm;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+
+  * + & {
+    margin-top: v.$space-5;
+  }
+}
+
+.sheet-subheading {
+  margin: v.$space-5 0 v.$space-2;
+  color: var(--muted);
+  font-size: v.$font-size-sm;
+  font-weight: 600;
+}
+
+.sheet-field,
+.stat {
+  @include m.flex-column;
+  gap: v.$space-1;
+  min-width: 0;
+
+  > span {
+    color: var(--muted);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+}
+
+.sheet-input,
+.sheet-field input,
+.sheet-field select,
+.sheet-field textarea {
+  width: 100%;
+  min-width: 0;
+  padding: v.$space-2;
+  border: 1px solid var(--border);
+  border-radius: v.$radius-sm;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+
+  &:focus-visible {
+    border-color: var(--link);
+  }
+
+  // A calculated value shows as the placeholder: it is the real value, so it reads as text.
+  &::placeholder {
+    color: var(--text);
+    opacity: 1;
+  }
+
+  // Calculated values that were typed over by hand.
+  &.is-override {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+}
+
+// Grows with its text where the browser supports it; otherwise it can be resized by hand.
+.sheet-field textarea {
+  min-height: 4.5em;
+  field-sizing: content;
+  resize: vertical;
+}
+
+// Steppers would crowd the small number boxes; the keyboard and typing still work.
+.sheet-input[type='number'],
+.sheet-field input[type='number'] {
+  appearance: textfield;
+
+  &::-webkit-inner-spin-button,
+  &::-webkit-outer-spin-button {
+    appearance: none;
+    margin: 0;
+  }
+}
+
+.stat-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
+  gap: v.$space-3;
+  align-items: end;
+}
+
+.stat .sheet-input,
+.stat__value {
+  font-family: v.$font-family-terminal;
+  font-size: 1.75rem;
+  line-height: 1;
+  text-align: center;
+}
+
+.stat__value {
+  padding: v.$space-2;
+  border: 1px dashed var(--border);
+  border-radius: v.$radius-sm;
+}
+
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: v.$space-2;
+  cursor: pointer;
+}
+
+.sheet-field input[type='checkbox'],
+.check input,
+.mod-row input[type='checkbox'],
+.death-saves input {
+  width: 1.1rem;
+  height: 1.1rem;
+  accent-color: var(--primary);
+  cursor: pointer;
+}
+
+.mod-list {
+  @include m.flex-column;
+  gap: v.$space-1;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mod-row {
+  display: grid;
+  grid-template-columns: 1.1rem 3.5rem 1fr;
+  gap: v.$space-3;
+  align-items: center;
+}
+
+.mod-row__ability {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.mod-input {
+  padding: v.$space-1 v.$space-2;
+  text-align: center;
+}
+
+// Empty, half or full circle: not proficient, proficient, expertise.
+.prof-toggle {
+  width: 1.1rem;
+  height: 1.1rem;
+  padding: 0;
+  border: 2px solid var(--muted);
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+
+  &[data-proficiency='proficient'] {
+    border-color: var(--primary);
+    background: var(--primary);
+  }
+
+  &[data-proficiency='expertise'] {
+    border-color: var(--accent);
+    background: var(--primary);
+    box-shadow: 0 0 0 2px var(--accent);
+  }
+}
+
+.icon-button {
+  @include m.flex-center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 1px solid var(--border);
+  border-radius: v.$radius-sm;
+  background: var(--surface-raised);
+  color: var(--muted);
+  cursor: pointer;
+
+  &:hover {
+    color: var(--danger);
+  }
+}
+
+.button--small {
+  padding: v.$space-2 v.$space-4;
+  font-size: v.$font-size-sm;
+}
+
+.hint {
+  margin: v.$space-2 0 v.$space-3;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+// One entry of an editable list (attacks, items, …); each list sets its own columns.
+.entry-row {
+  display: grid;
+  gap: v.$space-3;
+  align-items: end;
+  margin-bottom: v.$space-3;
+
+  @include m.respond(sm) {
+    padding-bottom: v.$space-3;
+    border-bottom: 1px solid var(--border);
+  }
+}
+
+// An entry with more than one row of fields (features, spells).
+.entry-card {
+  margin-bottom: v.$space-3;
+  padding: v.$space-3;
+  border: 1px solid var(--border);
+  border-radius: v.$radius-md;
+  background: var(--surface-raised);
+}

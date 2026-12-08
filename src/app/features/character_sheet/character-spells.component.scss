@@ -1,0 +1,70 @@
+@use 'abstracts/variables' as v;
+@use 'abstracts/mixins' as m;
+
+:host {
+  @include m.flex-column;
+  gap: v.$space-5;
+}
+
+.casting-stats {
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  margin-top: v.$space-4;
+}
+
+.slots {
+  display: grid;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  gap: v.$space-2;
+
+  @include m.respond(sm) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.slot {
+  @include m.flex-column;
+  gap: v.$space-1;
+  align-items: stretch;
+  text-align: center;
+
+  .sheet-input {
+    padding: v.$space-1;
+    text-align: center;
+  }
+
+  .sheet-input + .sheet-input {
+    color: var(--muted);
+  }
+}
+
+.slot__level {
+  font-family: v.$font-family-terminal;
+  font-size: 1.4rem;
+  line-height: 1;
+}
+
+.spell-row {
+  display: grid;
+  grid-template-columns: 1fr 6.5rem 2.25rem;
+  gap: v.$space-3;
+  align-items: end;
+  margin-bottom: v.$space-3;
+}
+
+.spell-details {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: v.$space-3;
+  margin-bottom: v.$space-3;
+
+  @include m.respond(sm) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.spell-flags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: v.$space-2 v.$space-5;
+  margin-top: v.$space-2;
+}

@@ -1,0 +1,132 @@
+@use 'abstracts/variables' as v;
+@use 'abstracts/mixins' as m;
+
+:host {
+  @include m.flex-column;
+  gap: v.$space-5;
+}
+
+.connections {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  gap: v.$space-4;
+  margin-bottom: v.$space-4;
+}
+
+// The edge colour repeats the attitude, so the list reads at a glance.
+.connection {
+  @include m.flex-column;
+  gap: v.$space-3;
+  padding: v.$space-4;
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--attitude-colour, var(--border));
+  border-radius: v.$radius-md;
+  background: var(--surface-raised);
+}
+
+[data-attitude='hostile'] {
+  --attitude-colour: var(--danger);
+}
+
+[data-attitude='wary'] {
+  --attitude-colour: var(--accent);
+}
+
+[data-attitude='neutral'] {
+  --attitude-colour: var(--muted);
+}
+
+[data-attitude='friendly'] {
+  --attitude-colour: var(--link);
+}
+
+[data-attitude='devoted'] {
+  --attitude-colour: var(--primary);
+}
+
+.connection__head {
+  display: grid;
+  grid-template-columns: 1fr 2.25rem;
+  gap: v.$space-3;
+  align-items: end;
+
+  input {
+    font-weight: 600;
+  }
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: v.$space-3;
+}
+
+.attitude {
+  margin: 0;
+  padding: 0;
+  border: 0;
+
+  legend {
+    margin-bottom: v.$space-1;
+    color: var(--muted);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+}
+
+.attitude__scale {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: v.$radius-sm;
+}
+
+.attitude__option {
+  position: relative;
+  padding: v.$space-1 0;
+  color: var(--muted);
+  font-size: 0.7rem;
+  text-align: center;
+  cursor: pointer;
+
+  & + & {
+    border-left: 1px solid var(--border);
+  }
+
+  input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  // A coloured bar instead of a coloured fill keeps the label readable in every theme.
+  &:has(input:checked) {
+    background: var(--surface);
+    box-shadow: inset 0 -3px 0 var(--attitude-colour);
+    color: var(--text);
+    font-weight: 700;
+  }
+
+  &:has(input:focus-visible) {
+    @include m.focus-ring;
+    outline-offset: -2px;
+  }
+}
+
+.party-row {
+  grid-template-columns: 1fr 3fr 2.25rem;
+}
+
+.faction-row {
+  grid-template-columns: 1.5fr 1fr 7rem 2fr 2.25rem;
+}
+
+.party-row,
+.faction-row {
+  @include m.respond(sm) {
+    grid-template-columns: 1fr 1fr;
+  }
+}
