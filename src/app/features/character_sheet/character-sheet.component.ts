@@ -5,6 +5,7 @@ import { CharacterCoreComponent } from './character-core.component';
 import { loadDraft, newCharacter, saveDraft } from './character-draft';
 import { CharacterGearComponent } from './character-gear.component';
 import { CharacterSocialComponent } from './character-social.component';
+import type { PaperSize } from './character-sheet.pdf';
 import { CharacterSpellsComponent } from './character-spells.component';
 
 const TABS = [
@@ -16,8 +17,6 @@ const TABS = [
 ] as const;
 
 type SheetTab = (typeof TABS)[number]['id'];
-
-type PaperSize = 'a4' | 'letter';
 
 /** Light for printing, dark for reading on a screen. */
 type PdfStyle = 'print' | 'screen';
@@ -114,7 +113,8 @@ export class CharacterSheetComponent {
   }
 
   setPaper(event: Event): void {
-    this.paper.set((event.target as HTMLSelectElement).value === 'letter' ? 'letter' : 'a4');
+    const value = (event.target as HTMLSelectElement).value;
+    this.paper.set(value === 'a5' || value === 'letter' ? value : 'a4');
   }
 
   setPdfStyle(event: Event): void {

@@ -40,7 +40,13 @@ import { ATTITUDES, CONNECTION_STATUSES } from './social-options';
 // drawn here by hand (pdf-lib has no layout engine); the character's JSON rides along in a
 // custom entry of the PDF catalog, invisible in PDF readers.
 
-export type PaperSize = 'a4' | 'letter';
+export type PaperSize = 'a4' | 'a5' | 'letter';
+
+const PAGE_SIZES: Record<PaperSize, [number, number]> = {
+  a4: PageSizes.A4,
+  a5: PageSizes.A5,
+  letter: PageSizes.Letter,
+};
 
 /** Catalog entry holding the character as compressed JSON. */
 const DATA_KEY = 'CharacterSheetData';
@@ -53,6 +59,10 @@ const ATTRIBUTION =
   'https://creativecommons.org/licenses/by/4.0/legalcode.';
 
 const MARGIN = 40;
+// A5 is two thirds as wide as A4; a slimmer margin keeps the columns from getting cramped.
+const MARGIN_A5 = 28;
+/** Below this, a stat box's label no longer fits and `statRow` wraps onto a second row. */
+const MIN_STAT_WIDTH = 60;
 const FOOTER_SPACE = 18;
 const BODY_SIZE = 9.5;
 const LINE = 1.3;
@@ -116,20 +126,21 @@ class PdfWriter {
     readonly fonts: Fonts,
     private readonly size: [number, number],
     readonly colors: PdfPalette,
+    readonly margin: number = MARGIN,
   ) {
     this.newPage();
   }
 
   get left(): number {
-    return MARGIN;
+    return this.margin;
   }
 
   get width(): number {
-    return this.size[0] - MARGIN * 2;
+    return this.size[0] - this.margin * 2;
   }
 
   private get atTop(): boolean {
-    return this.y >= this.size[1] - MARGIN;
+    return this.y >= this.size[1] - this.margin;
   }
 
   newPage(): void {
@@ -144,12 +155,12 @@ class PdfWriter {
         color: this.colors.background,
       });
     }
-    this.y = this.size[1] - MARGIN;
+    this.y = this.size[1] - this.margin;
   }
 
   /** Starts a new page unless `height` still fits on this one. */
   ensure(height: number): void {
-    if (this.y - height < MARGIN + FOOTER_SPACE) {
+    if (this.y - height < this.margin + FOOTER_SPACE) {
       this.newPage();
     }
   }
@@ -419,8 +430,9 @@ export async function createCharacterPdf(
     bold: await doc.embedFont(StandardFonts.HelveticaBold),
     italic: await doc.embedFont(StandardFonts.HelveticaOblique),
   };
-  const size = (paper === 'a4' ? PageSizes.A4 : PageSizes.Letter) as [number, number];
-  const writer = new PdfWriter(doc, fonts, size, PALETTES[style]);
+  const size = PAGE_SIZES[paper];
+  const margin = paper === 'a5' ? MARGIN_A5 : MARGIN;
+  const writer = new PdfWriter(doc, fonts, size, PALETTES[style], margin);
 
   drawBasics(writer, character);
   drawGear(writer, character);
@@ -544,7 +556,8 @@ function drawBasics(writer: PdfWriter, character: Character): void {
 
   // Second row: things that change during play, roomy enough to write in by hand.
   const boxTop = writer.y;
-  const unit = (writer.width - 3 * 6) / 7;
+  // Seven columns with six gaps, like the stat strip; a wide box spans the gaps it covers.
+  const unit = (writer.width - 6 * 6) / 7;
   const boxes: [string, number][] = [
     ['Current HP', 2],
     ['Temporary HP', 1.5],
@@ -668,9 +681,20 @@ function drawBasics(writer: PdfWriter, character: Character): void {
   writer.y = Math.min(leftY, rightY) - 4;
 }
 
-/** A row of equal boxes, each with a small label on top and a big value below. */
+/**
+ * A row of equal boxes, each with a small label on top and a big value below. On narrow paper
+ * the boxes split over two rows rather than squeeze their labels.
+ */
 function statRow(writer: PdfWriter, stats: [string, string][], height: number): void {
   const gap = 6;
+  const fits = (count: number) => (writer.width - gap * (count - 1)) / count >= MIN_STAT_WIDTH;
+  if (stats.length > 1 && !fits(stats.length)) {
+    const half = Math.ceil(stats.length / 2);
+    statRow(writer, stats.slice(0, half), height);
+    writer.y -= gap;
+    statRow(writer, stats.slice(half), height);
+    return;
+  }
   const width = (writer.width - gap * (stats.length - 1)) / stats.length;
   stats.forEach(([label, value], index) => {
     const x = writer.left + index * (width + gap);
@@ -1023,10 +1047,10 @@ function drawFooters(writer: PdfWriter, character: Character, size: [number, num
   const total = writer.pages.length;
   writer.pages.forEach((page, index) => {
     writer.page = page;
-    const y = MARGIN - 18;
+    const y = writer.margin - 18;
     writer.draw(name, writer.left, y, { size: 7.5, color: writer.colors.muted });
     const number = `${index + 1} / ${total}`;
     const width = writer.measure(number, writer.fonts.regular, 7.5);
-    writer.draw(number, size[0] - MARGIN - width, y, { size: 7.5, color: writer.colors.muted });
+    writer.draw(number, size[0] - writer.margin - width, y, { size: 7.5, color: writer.colors.muted });
   });
 }

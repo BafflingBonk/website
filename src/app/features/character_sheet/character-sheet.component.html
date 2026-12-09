@@ -15,6 +15,7 @@
     </button>
     <select class="sheet-input paper" aria-label="Paper size" (change)="setPaper($event)">
       <option value="a4" [selected]="paper() === 'a4'">A4</option>
+      <option value="a5" [selected]="paper() === 'a5'">A5</option>
       <option value="letter" [selected]="paper() === 'letter'">US Letter</option>
     </select>
     <select class="sheet-input paper" aria-label="PDF style" (change)="setPdfStyle($event)">

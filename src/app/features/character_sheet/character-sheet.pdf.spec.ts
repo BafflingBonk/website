@@ -86,9 +86,12 @@ describe('character sheet PDF', () => {
 
   it('uses the chosen paper size', async () => {
     const a4 = await PDFDocument.load(await createCharacterPdf(newCharacter(), 'a4'));
+    const a5 = await PDFDocument.load(await createCharacterPdf(newCharacter(), 'a5'));
     const letter = await PDFDocument.load(await createCharacterPdf(newCharacter(), 'letter'));
 
     expect(Math.round(a4.getPage(0).getHeight())).toBe(842);
+    expect(Math.round(a5.getPage(0).getWidth())).toBe(420);
+    expect(Math.round(a5.getPage(0).getHeight())).toBe(595);
     expect(Math.round(letter.getPage(0).getHeight())).toBe(792);
   });
 
